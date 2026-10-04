@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { useSession, signOut } from 'next-auth/react';
 import { C, GRADIENT } from '@/lib/theme';
 import { USER_MENU } from '@/lib/content';
 
@@ -18,7 +19,14 @@ const iconBtn = {
 };
 
 export default function PortalHeader() {
+  const { data: session } = useSession();
   const [open, setOpen] = useState(false);
+  
+  const initials = session?.user?.name
+    ?.split(' ')
+    .map((n) => n[0])
+    .join('')
+    .toUpperCase() || session?.user?.email?.[0]?.toUpperCase() || '?';
 
   return (
     <header
@@ -48,106 +56,80 @@ export default function PortalHeader() {
               height: '32px',
               borderRadius: '9px',
               background: GRADIENT,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontFamily: 'var(--font-jakarta), sans-serif',
-              fontWeight: 800,
-              fontSize: '15px',
-              color: C.white,
             }}
-          >
-            A
-          </span>
-          <span style={{ fontFamily: 'var(--font-jakarta), sans-serif', fontWeight: 700, fontSize: '17px', color: C.navy }}>
-            Avanti Cards
-          </span>
+          />
+          <span style={{ fontSize: '16px', fontWeight: 700, color: C.navy }}>Avanti Cards</span>
         </Link>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <Link href="/dashboard/support" aria-label="Help and support" style={iconBtn}>
-            <i className="fa-regular fa-circle-question" aria-hidden="true" style={{ color: C.meta, fontSize: '16px' }} />
-          </Link>
+        <div style={{ display: 'flex', gap: '8px', alignItems: 'center', position: 'relative' }}>
           <button
-            type="button"
-            aria-expanded={open}
-            aria-haspopup="menu"
-            onClick={() => setOpen((v) => !v)}
+            onClick={() => setOpen(!open)}
             style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '10px',
-              background: C.white,
-              border: '1px solid ' + C.line,
-              borderRadius: '10px',
-              padding: '6px 12px 6px 7px',
-              cursor: 'pointer',
+              ...iconBtn,
+              background: GRADIENT,
+              color: 'white',
+              fontWeight: 700,
             }}
           >
-            <span
-              aria-hidden="true"
+            {initials}
+          </button>
+
+          {open && (
+            <div
               style={{
-                width: '28px',
-                height: '28px',
-                borderRadius: '50%',
-                background: '#dfe6ea',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontFamily: 'var(--font-jakarta), sans-serif',
-                fontWeight: 700,
-                fontSize: '12px',
-                color: '#5c7480',
+                position: 'absolute',
+                top: '100%',
+                right: 0,
+                marginTop: '8px',
+                background: C.white,
+                border: '1px solid ' + C.line,
+                borderRadius: '10px',
+                boxShadow: '0 8px 24px rgba(0,0,0,0.1)',
+                minWidth: '200px',
+                zIndex: 50,
               }}
             >
-              MC
-            </span>
-            <span style={{ fontSize: '14px', fontWeight: 600, color: C.navy }}>Marisa Chen</span>
-            <i className="fa-solid fa-chevron-down" aria-hidden="true" style={{ color: C.body, fontSize: '11px' }} />
-          </button>
+              <div style={{ padding: '12px 16px', borderBottom: '1px solid ' + C.line }}>
+                <p style={{ fontSize: '13px', color: C.slate, margin: '0 0 4px' }}>Signed in as</p>
+                <p style={{ fontSize: '14px', fontWeight: 600, color: C.navy, margin: 0 }}>
+                  {session?.user?.email}
+                </p>
+              </div>
+              {USER_MENU.map((item) => (
+                <Link
+                  key={item.label}
+                  href={item.href}
+                  style={{
+                    display: 'block',
+                    padding: '12px 16px',
+                    color: C.body,
+                    fontSize: '14px',
+                    borderBottom: '1px solid ' + C.line,
+                  }}
+                >
+                  {item.label}
+                </Link>
+              ))}
+              <button
+                onClick={() => signOut()}
+                style={{
+                  width: '100%',
+                  padding: '12px 16px',
+                  background: 'none',
+                  border: 'none',
+                  color: '#c33',
+                  fontSize: '14px',
+                  textAlign: 'left',
+                  cursor: 'pointer',
+                  fontWeight: 500,
+                }}
+              >
+                Sign out
+              </button>
+            </div>
+          )}
         </div>
       </div>
-
-      {open && (
-        <div
-          role="menu"
-          style={{
-            position: 'absolute',
-            right: 'clamp(20px,3vw,32px)',
-            top: '60px',
-            background: C.white,
-            border: '1px solid ' + C.line,
-            borderRadius: '12px',
-            padding: '8px',
-            minWidth: '200px',
-            boxShadow: '0 14px 34px rgba(17,37,65,0.14)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '2px',
-          }}
-        >
-          {USER_MENU.map((u) => (
-            <Link
-              key={u.label}
-              href={u.href}
-              role="menuitem"
-              onClick={() => setOpen(false)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '11px',
-                padding: '11px 12px',
-                borderRadius: '8px',
-                fontSize: '14.5px',
-                color: C.bodyStrong,
-              }}
-            >
-              <i className={u.icon} aria-hidden="true" style={{ width: '16px', color: C.body, fontSize: '14px' }} />
-              {u.label}
-            </Link>
-          ))}
-        </div>
-      )}
     </header>
   );
 }

@@ -1,0 +1,117 @@
+// Database schema for Avanti Cards
+// Place in: prisma/schema.prisma
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id                    String     @id @default(cuid())
+  email                 String     @unique
+  name                  String?
+  stripeCustomerId      String?    @unique
+  createdAt             DateTime   @default(now())
+  updatedAt             DateTime   @updatedAt
+
+  // Relations
+  subscriptions         Subscription[]
+  cards                 Card[]
+  cardEvents            CardEvent[]
+
+  @@map("users")
+}
+
+model Subscription {
+  id                    String     @id @default(cuid())
+  userId                String
+  user                  User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  stripeSubscriptionId  String     @unique
+  stripeCustomerId      String
+  plan                  String     @db.VarChar(50) // "single" or "unlimited"
+  status                String     @db.VarChar(50) // "active", "canceled", "incomplete", "past_due", "paused", "trialing"
+  currentPeriodStart    DateTime
+  currentPeriodEnd      DateTime
+  canceledAt            DateTime?
+
+  createdAt             DateTime   @default(now())
+  updatedAt             DateTime   @updatedAt
+
+  @@unique([userId])
+  @@map("subscriptions")
+}
+
+model Card {
+  id                    String     @id @default(cuid())
+  userId                String
+  user                  User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  slug                  String     @unique @db.VarChar(100) // URL-safe, user-chosen
+
+  // Profile data
+  firstName             String     @db.VarChar(100)
+  lastName              String     @db.VarChar(100)
+  jobTitle              String     @db.VarChar(100)
+  company               String     @db.VarChar(100)
+  bio                   String?    @db.VarChar(150)
+
+  // Contact info
+  phone                 String?    @db.VarChar(30)
+  email                 String     @db.VarChar(255)
+  website               String?    @db.VarChar(255)
+  location              String?    @db.VarChar(100)
+
+  // Social media
+  linkedin              String?    @db.VarChar(255)
+  twitter               String?    @db.VarChar(255)
+  instagram             String?    @db.VarChar(255)
+
+  // Media URLs (S3/Cloudinary)
+  photoUrl              String?    @db.Text
+  bannerUrl             String?    @db.Text
+
+  // Design choices
+  themeIndex            Int        @default(0) // 0-4 for preset gradients
+  fontIndex             Int        @default(0) // 0-1 for font styles
+
+  // Metadata
+  isPublished           Boolean    @default(false)
+  createdAt             DateTime   @default(now())
+  updatedAt             DateTime   @updatedAt
+
+  // Relations
+  cardEvents            CardEvent[]
+
+  @@index([userId])
+  @@map("cards")
+}
+
+model CardEvent {
+  id                    String     @id @default(cuid())
+  cardId                String
+  card                  Card       @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  userId                String
+  user                  User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  type                  String     @db.VarChar(50) // "web_view", "wallet_save", "qr_scan", "vcf_download"
+  createdAt             DateTime   @default(now())
+
+  @@index([cardId])
+  @@index([userId])
+  @@index([createdAt])
+  @@map("card_events")
+}
+
+model VerificationToken {
+  identifier            String
+  token                 String     @unique
+  expires               DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}

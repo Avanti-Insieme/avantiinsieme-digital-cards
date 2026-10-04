@@ -39,7 +39,7 @@ export default function FinalCta() {
           Pick a plan, build your card in a few minutes, and start sharing it today.
         </p>
         <Link
-          href="/dashboard/cards/edit?card=new"
+          href="/dashboard/cards/new/edit"
           style={{
             display: 'inline-block',
             background: GRADIENT,

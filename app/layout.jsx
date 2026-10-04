@@ -1,3 +1,6 @@
+'use client';
+
+import { SessionProvider } from 'next-auth/react';
 import { Plus_Jakarta_Sans, Inter } from 'next/font/google';
 import './globals.css';
 
@@ -31,8 +34,10 @@ export default function RootLayout({ children }) {
         />
       </head>
       <body>
-        <a className="skip-link" href="#main">Skip to main content</a>
-        {children}
+        <SessionProvider>
+          <a className="skip-link" href="#main">Skip to main content</a>
+          {children}
+        </SessionProvider>
       </body>
     </html>
   );

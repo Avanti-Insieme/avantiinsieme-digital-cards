@@ -88,7 +88,7 @@ export default function Hero() {
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px' }}>
             <Link
-              href="/dashboard/cards/edit?card=new"
+              href="/dashboard/cards/new/edit"
               style={{
                 background: GRADIENT,
                 color: C.white,

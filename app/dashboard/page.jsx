@@ -1,4 +1,7 @@
+'use client';
+
 import Link from 'next/link';
+import { useSession } from 'next-auth/react';
 import { C, GRADIENT } from '@/lib/theme';
 import { PORTAL_STATS, MY_CARDS, PLANS } from '@/lib/content';
 import CardRow from '@/components/portal/CardRow';
@@ -6,7 +9,9 @@ import CardRow from '@/components/portal/CardRow';
 export const metadata = { title: 'Dashboard - Avanti Cards' };
 
 export default function DashboardPage() {
+  const { data: session } = useSession();
   const unlimited = PLANS.find((p) => p.id === 'unlimited');
+  const userName = session?.user?.name || session?.user?.email?.split('@')[0] || 'User';
 
   return (
     <div style={{ padding: 'clamp(24px,3.5vw,40px) clamp(20px,3vw,32px)' }}>
@@ -31,13 +36,13 @@ export default function DashboardPage() {
                 margin: '0 0 7px',
               }}
             >
-              Welcome back, Marisa
+              Welcome back, {userName}
             </h1>
             <p style={{ fontSize: '15px', color: C.body, margin: 0 }}>Single Card plan - renews Sept 14, 2026</p>
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
             <Link
-              href="/dashboard/cards/edit?card=new"
+              href="/dashboard/cards/new/edit"
               style={{
                 background: GRADIENT,
                 color: C.white,
@@ -48,7 +53,7 @@ export default function DashboardPage() {
                 boxShadow: '0 3px 14px rgba(102,126,234,0.36)',
               }}
             >
-              + Create New Card
+              + New Card
             </Link>
             <Link
               href="/dashboard/billing"
@@ -59,118 +64,83 @@ export default function DashboardPage() {
                 fontSize: '14.5px',
                 padding: '12px 20px',
                 borderRadius: '10px',
-                border: '1px solid ' + C.lineStrong,
+                border: '1px solid ' + C.slate,
               }}
             >
-              Manage Subscription
+              Upgrade Plan
             </Link>
           </div>
         </div>
 
+        {/* Stats */}
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
             gap: '16px',
-            marginBottom: '26px',
+            marginBottom: '40px',
           }}
         >
-          {PORTAL_STATS.map((p) => (
-            <div key={p.label} style={{ background: C.white, border: '1px solid ' + C.line, borderRadius: '14px', padding: '20px 22px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
-                <i className={p.icon} aria-hidden="true" style={{ color: C.teal, fontSize: '13px' }} />
-                <span
-                  style={{
-                    fontSize: '12.5px',
-                    fontWeight: 600,
-                    letterSpacing: '0.4px',
-                    textTransform: 'uppercase',
-                    color: C.meta,
-                  }}
-                >
-                  {p.label}
-                </span>
-              </div>
-              <div
-                style={{
-                  fontFamily: 'var(--font-jakarta), sans-serif',
-                  fontWeight: 800,
-                  fontSize: '29px',
-                  letterSpacing: '-0.9px',
-                  color: C.navy,
-                }}
-              >
-                {p.value}
-              </div>
-              <div style={{ fontSize: '13px', color: C.body, marginTop: '4px' }}>{p.sub}</div>
+          {PORTAL_STATS.map((stat) => (
+            <div key={stat.label} style={{ background: C.white, padding: '20px', borderRadius: '12px' }}>
+              <p style={{ fontSize: '13px', color: C.slate, margin: '0 0 8px', fontWeight: 500 }}>
+                {stat.label}
+              </p>
+              <p style={{ fontSize: '28px', fontWeight: 700, color: C.navy, margin: 0 }}>
+                {stat.value}
+              </p>
             </div>
           ))}
         </div>
 
-        <div
-          style={{
-            background: C.navy,
-            borderRadius: '16px',
-            padding: '26px 28px',
-            marginBottom: '26px',
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: '20px',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            position: 'relative',
-            overflow: 'hidden',
-          }}
-        >
+        {/* Upgrade CTA */}
+        {unlimited && (
           <div
-            aria-hidden="true"
             style={{
-              position: 'absolute',
-              top: '-120px',
-              right: '-60px',
-              width: '340px',
-              height: '340px',
-              borderRadius: '50%',
-              background: 'radial-gradient(circle, rgba(102,126,234,0.4) 0%, rgba(17,37,65,0) 70%)',
-            }}
-          />
-          <div style={{ position: 'relative', maxWidth: '520px' }}>
-            <h2 style={{ fontWeight: 700, fontSize: '19px', color: C.white, margin: '0 0 8px' }}>
-              Upgrade to Unlimited Cards
-            </h2>
-            <p style={{ fontSize: '14.5px', lineHeight: 1.6, color: C.onDark, margin: 0 }}>
-              You are using 1 of 1 card. Unlimited lets you keep separate cards for each role, event, or
-              venture - {unlimited.price}/month.
-            </p>
-          </div>
-          <Link
-            href="/dashboard/billing"
-            style={{
-              position: 'relative',
-              background: GRADIENT,
-              color: C.white,
-              fontWeight: 600,
-              fontSize: '14.5px',
-              padding: '13px 22px',
-              borderRadius: '10px',
-              whiteSpace: 'nowrap',
-              boxShadow: '0 4px 16px rgba(102,126,234,0.42)',
+              background: C.tintBg,
+              padding: '24px',
+              borderRadius: '12px',
+              marginBottom: '40px',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
             }}
           >
-            Upgrade Plan
-          </Link>
-        </div>
+            <div>
+              <h2 style={{ fontSize: '18px', fontWeight: 700, color: C.navy, margin: '0 0 6px' }}>
+                Upgrade to Unlimited
+              </h2>
+              <p style={{ fontSize: '14px', color: C.body, margin: 0 }}>
+                Create unlimited business cards and manage them all in one place.
+              </p>
+            </div>
+            <Link
+              href="/dashboard/billing"
+              style={{
+                background: GRADIENT,
+                color: 'white',
+                padding: '10px 18px',
+                borderRadius: '8px',
+                fontWeight: 600,
+                fontSize: '14px',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              Upgrade
+            </Link>
+          </div>
+        )}
 
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', marginBottom: '16px' }}>
-          <h2 style={{ fontWeight: 700, fontSize: '18px', color: C.navy, margin: 0 }}>My Cards</h2>
-          <Link href="/dashboard/cards" style={{ fontSize: '14px', fontWeight: 600, color: C.teal }}>
-            View all
-          </Link>
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))', gap: '16px' }}>
-          {MY_CARDS.map((card) => (
-            <CardRow key={card.id} card={card} />
-          ))}
+        {/* My Cards */}
+        <div>
+          <h2 style={{ fontSize: '20px', fontWeight: 700, color: C.navy, marginBottom: '16px' }}>
+            My Cards
+          </h2>
+          <div style={{ display: 'grid', gap: '12px' }}>
+            {MY_CARDS.map((card) => (
+              <CardRow key={card.id} card={card} />
+            ))}
+          </div>
         </div>
       </div>
     </div>

@@ -1,32 +1,95 @@
-import { C } from '@/lib/theme';
-import { MY_CARDS } from '@/lib/content';
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { useSession } from 'next-auth/react';
+import { listCards } from '@/app/actions/cards';
+import { C, GRADIENT } from '@/lib/theme';
 import CardRow from '@/components/portal/CardRow';
 
-export const metadata = { title: 'My Cards - Avanti Cards' };
+export default function CardsPage() {
+  const { data: session } = useSession();
+  const [cards, setCards] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState('');
 
-export default function MyCardsPage() {
+  useEffect(() => {
+    loadCards();
+  }, []);
+
+  async function loadCards() {
+    try {
+      const result = await listCards();
+      if (result.success) {
+        setCards(result.cards);
+      } else {
+        setError(result.error);
+      }
+    } catch (err) {
+      setError('Failed to load cards');
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
   return (
     <div style={{ padding: 'clamp(24px,3.5vw,40px) clamp(20px,3vw,32px)' }}>
       <div style={{ maxWidth: '1000px' }}>
-        <h1
-          style={{
-            fontWeight: 800,
-            fontSize: 'clamp(23px,2.8vw,31px)',
-            letterSpacing: '-0.7px',
-            color: C.navy,
-            margin: '0 0 7px',
-          }}
-        >
-          My Cards
-        </h1>
-        <p style={{ fontSize: '15px', color: C.body, margin: '0 0 30px' }}>
-          {MY_CARDS.length} cards - all edits go live on saved wallet passes immediately.
-        </p>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))', gap: '16px' }}>
-          {MY_CARDS.map((card) => (
-            <CardRow key={card.id} card={card} />
-          ))}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px' }}>
+          <h1 style={{ fontSize: 'clamp(23px,2.8vw,31px)', fontWeight: 800, color: C.navy, margin: 0 }}>
+            My Cards
+          </h1>
+          <Link
+            href="/dashboard/cards/new/edit"
+            style={{
+              background: GRADIENT,
+              color: 'white',
+              padding: '12px 20px',
+              borderRadius: '10px',
+              fontWeight: 600,
+              fontSize: '14px',
+              textDecoration: 'none',
+            }}
+          >
+            + New Card
+          </Link>
         </div>
+
+        {error && (
+          <div style={{ background: '#fee', color: '#c33', padding: '16px', borderRadius: '8px', marginBottom: '20px' }}>
+            {error}
+          </div>
+        )}
+
+        {isLoading ? (
+          <p style={{ color: C.slate }}>Loading cards...</p>
+        ) : cards.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '40px 20px' }}>
+            <p style={{ fontSize: '16px', color: C.body, marginBottom: '20px' }}>
+              You haven't created any cards yet.
+            </p>
+            <Link
+              href="/dashboard/cards/new/edit"
+              style={{
+                background: GRADIENT,
+                color: 'white',
+                padding: '12px 24px',
+                borderRadius: '10px',
+                fontWeight: 600,
+                textDecoration: 'none',
+                display: 'inline-block',
+              }}
+            >
+              Create Your First Card
+            </Link>
+          </div>
+        ) : (
+          <div style={{ display: 'grid', gap: '12px' }}>
+            {cards.map((card) => (
+              <CardRow key={card.id} card={card} />
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

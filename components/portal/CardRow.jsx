@@ -99,7 +99,7 @@ export default function CardRow({ card }) {
           <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" style={{ fontSize: '12px' }} />
           View
         </Link>
-        <Link href={'/dashboard/cards/edit?card=' + card.id} style={actionBtn}>
+        <Link href={'/dashboard/cards/' + card.id + '/edit'} style={actionBtn}>
           <i className="fa-solid fa-pen" aria-hidden="true" style={{ fontSize: '12px' }} />
           Edit
         </Link>

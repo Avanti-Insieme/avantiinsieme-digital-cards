@@ -100,7 +100,7 @@ export default function SiteHeader() {
                 {item.label}
               </Link>
             ))}
-            <Link href="/dashboard/cards/edit?card=new" style={{ ...ctaStyle, marginLeft: '8px' }}>
+            <Link href="/dashboard/cards/new/edit" style={{ ...ctaStyle, marginLeft: '8px' }}>
               Get Started
             </Link>
           </div>
@@ -152,7 +152,7 @@ export default function SiteHeader() {
               </Link>
             ))}
             <Link
-              href="/dashboard/cards/edit?card=new"
+              href="/dashboard/cards/new/edit"
               onClick={close}
               style={{
                 marginTop: '8px',
