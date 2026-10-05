@@ -1,14 +1,27 @@
 // middleware.js
 // Protect /dashboard/* routes from unauthenticated access
 
-// import { auth } from "@/app/api/auth/[...nextauth]/route";
-import { auth } from "@/app/api/auth/[...nextauth]/route";
-import { getToken } from "next-auth/jwt"
+import { NextResponse } from 'next/server';
 
-export default auth((req) => {
-  return undefined;
-});
+export function middleware(request) {
+  const { pathname } = request.nextUrl;
 
+  // Protect dashboard routes
+  if (pathname.startsWith('/dashboard')) {
+    // Check for NextAuth session cookie
+    const sessionToken = request.cookies.get('next-auth.session-token')?.value ||
+      request.cookies.get('__Secure-next-auth.session-token')?.value;
+
+    if (!sessionToken) {
+      // Redirect to signin
+      const url = new URL('/auth/signin', request.url);
+      url.searchParams.set('callbackUrl', pathname);
+      return NextResponse.redirect(url);
+    }
+  }
+
+  return NextResponse.next();
+}
 // export async function middleware(request) {
 //   const pathname = request.nextUrl.pathname;
 
