@@ -1,8 +1,7 @@
-'use client';
-
 import { SessionProvider } from 'next-auth/react';
 import { Plus_Jakarta_Sans, Inter } from 'next/font/google';
 import './globals.css';
+import LayoutClient from './layout-client';
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -34,10 +33,9 @@ export default function RootLayout({ children }) {
         />
       </head>
       <body>
-        <SessionProvider>
-          <a className="skip-link" href="#main">Skip to main content</a>
+        <LayoutClient>
           {children}
-        </SessionProvider>
+        </LayoutClient>
       </body>
     </html>
   );
