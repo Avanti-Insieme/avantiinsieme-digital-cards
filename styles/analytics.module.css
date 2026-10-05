@@ -1,0 +1,225 @@
+/* styles/analytics.module.css */
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 40px 20px;
+}
+
+.container h1 {
+  font-size: 32px;
+  font-weight: 700;
+  margin: 0 0 40px 0;
+  color: #1a1a1a;
+}
+
+.container h2 {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0 0 24px 0;
+  color: #1a1a1a;
+}
+
+.container h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0 0 16px 0;
+  color: #333;
+}
+
+/* Overview Metrics */
+.overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 20px;
+  margin-bottom: 40px;
+}
+
+.metric {
+  padding: 24px;
+  background: white;
+  border-radius: 12px;
+  border: 1px solid #e0e0e0;
+  text-align: center;
+}
+
+.metric:hover {
+  border-color: #0066cc;
+  box-shadow: 0 4px 12px rgba(0, 102, 204, 0.1);
+}
+
+.label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #666;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin: 0;
+}
+
+.value {
+  font-size: 32px;
+  font-weight: 700;
+  color: #0066cc;
+  margin: 8px 0 0 0;
+}
+
+/* Card Selector */
+.cardSelector {
+  margin-bottom: 40px;
+  padding: 32px;
+  background: #f9f9f9;
+  border-radius: 12px;
+}
+
+.cardList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 16px;
+}
+
+.cardItem {
+  padding: 16px;
+  background: white;
+  border: 2px solid #e0e0e0;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: left;
+  font-size: 14px;
+}
+
+.cardItem:hover {
+  border-color: #0066cc;
+  box-shadow: 0 2px 8px rgba(0, 102, 204, 0.1);
+}
+
+.cardItem.active {
+  border-color: #0066cc;
+  background: #f0f7ff;
+}
+
+.cardName {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0 0 8px 0;
+  color: #1a1a1a;
+}
+
+.cardStats {
+  font-size: 13px;
+  color: #666;
+  margin: 0;
+}
+
+/* Card Analytics */
+.cardAnalytics {
+  margin-bottom: 40px;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 20px;
+  margin-bottom: 40px;
+}
+
+.metricCard {
+  padding: 24px;
+  background: white;
+  border: 1px solid #e0e0e0;
+  border-radius: 12px;
+}
+
+.metricCard .label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #666;
+  margin: 0 0 12px 0;
+  text-transform: uppercase;
+}
+
+.metricCard .value {
+  font-size: 28px;
+  font-weight: 700;
+  color: #0066cc;
+  margin: 0 0 8px 0;
+}
+
+.subtext {
+  font-size: 12px;
+  color: #999;
+  margin: 0;
+}
+
+/* Details Table */
+.details {
+  padding: 32px;
+  background: white;
+  border: 1px solid #e0e0e0;
+  border-radius: 12px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.table thead {
+  background: #f5f5f5;
+  border-bottom: 2px solid #e0e0e0;
+}
+
+.table th {
+  padding: 12px;
+  text-align: left;
+  font-weight: 600;
+  color: #333;
+}
+
+.table td {
+  padding: 12px;
+  border-bottom: 1px solid #e0e0e0;
+  color: #666;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.table tbody tr:hover {
+  background: #f9f9f9;
+}
+
+/* Error */
+.error {
+  padding: 16px;
+  background: #fee;
+  color: #c00;
+  border-radius: 8px;
+  border-left: 4px solid #c00;
+}
+
+@media (max-width: 768px) {
+  .overview {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .cardList {
+    grid-template-columns: 1fr;
+  }
+
+  .metrics {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .metric .value {
+    font-size: 24px;
+  }
+
+  .metricCard .value {
+    font-size: 20px;
+  }
+}
