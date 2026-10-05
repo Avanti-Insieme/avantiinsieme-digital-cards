@@ -3,6 +3,8 @@
 
 import { db } from '@/lib/db';
 
+export const runtime = 'nodejs';
+
 export async function POST(request, { params }) {
   try {
     const { id } = params;

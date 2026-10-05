@@ -5,6 +5,7 @@ import { stripe } from '@/lib/stripe';
 import { db } from '@/lib/db';
 import { sendPaymentReceiptEmail } from '@/lib/email';
 
+export const runtime = 'nodejs';
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
 async function handleCheckoutSessionCompleted(event) {

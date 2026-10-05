@@ -6,6 +6,8 @@ import { db } from '@/lib/db';
 import { generateAppleWalletPass } from '@/lib/wallet/apple';
 import JSZip from 'jszip';
 
+export const runtime = 'nodejs';
+
 export async function GET(request, { params }) {
   try {
     const session = await auth();

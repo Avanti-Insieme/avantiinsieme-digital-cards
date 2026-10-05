@@ -100,6 +100,9 @@ export default function SiteHeader() {
                 {item.label}
               </Link>
             ))}
+            <Link href="/auth/signin" style={{ ...ctaStyle, marginLeft: '8px' }}>
+              Sign In
+            </Link>
             <Link href="/dashboard/cards/new/edit" style={{ ...ctaStyle, marginLeft: '8px' }}>
               Get Started
             </Link>
@@ -151,6 +154,22 @@ export default function SiteHeader() {
                 {item.label}
               </Link>
             ))}
+            <Link
+              href="/auth/signin"
+              onClick={close}
+              style={{
+                marginTop: '8px',
+                textAlign: 'center',
+                background: GRADIENT,
+                color: C.white,
+                fontWeight: 600,
+                fontSize: '16px',
+                padding: '15px 20px',
+                borderRadius: '10px',
+              }}
+            >
+              Sign in
+            </Link>
             <Link
               href="/dashboard/cards/new/edit"
               onClick={close}

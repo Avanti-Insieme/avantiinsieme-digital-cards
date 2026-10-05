@@ -4,6 +4,8 @@
 import { db } from '@/lib/db';
 import { createGoogleWalletPass } from '@/lib/wallet/google';
 
+export const runtime = 'nodejs';
+
 export async function GET(request, { params }) {
   try {
     const { id } = params;

@@ -3,20 +3,31 @@
 
 import NextAuth from "next-auth";
 import EmailProvider from "next-auth/providers/email";
-import { PrismaAdapter } from "@next-auth/prisma-adapter";
-// import { PrismaAdapter } from "@auth/prisma-adapter";
+import { PrismaAdapter } from "@auth/prisma-adapter";
 import { db } from "@/lib/db";
 import { sendVerificationEmail } from "@/lib/email";
+
+// Disable Edge Runtime for this route
+export const runtime = 'nodejs';
 
 const authConfig = {
   adapter: PrismaAdapter(db),
   providers: [
     EmailProvider({
-      server: {
-        // Email configuration handled via sendVerificationEmail
-      },
-      sendVerificationRequest: async ({ url, email, provider, theme }) => {
-        await sendVerificationEmail({ url, email });
+      server: process.env.EMAIL_SERVER_HOST
+        ? {
+            host: process.env.EMAIL_SERVER_HOST,
+            port: parseInt(process.env.EMAIL_SERVER_PORT || '587'),
+            auth: {
+              user: process.env.EMAIL_SERVER_USER,
+              pass: process.env.EMAIL_SERVER_PASSWORD,
+            },
+          }
+        : undefined,
+      from: process.env.EMAIL_FROM || 'noreply@avanti.cards',
+      // sendVerificationRequest: async ({ url, email, provider, theme }) => {
+      sendVerificationRequest: async ({ identifier, provider, url }) => {
+        await sendVerificationEmail({ identifier, url });
       },
     }),
   ],
@@ -49,6 +60,15 @@ const authConfig = {
     maxAge: 30 * 24 * 60 * 60, // 30 days
   },
   debug: process.env.NODE_ENV === "development",
+  events: {
+    async signIn({ user }) {
+      console.log('User signed in:', user.email);
+    },
+  },
+  error: '/auth/error',
 };
 
-export const { handlers: { GET, POST }, auth } = NextAuth(authConfig);
+// export const { handlers: { GET, POST }, auth } = NextAuth(authConfig);
+// export default NextAuth(authConfig);
+// const { handler, auth } = NextAuth(authConfig);
+export const { GET, POST, auth } = NextAuth(authConfig);

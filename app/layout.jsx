@@ -1,4 +1,3 @@
-import { SessionProvider } from 'next-auth/react';
 import { Plus_Jakarta_Sans, Inter } from 'next/font/google';
 import './globals.css';
 import LayoutClient from './layout-client';
@@ -33,9 +32,11 @@ export default function RootLayout({ children }) {
         />
       </head>
       <body>
-        <LayoutClient>
-          {children}
-        </LayoutClient>
+          {/* <LayoutClient> */}
+            <a className="skip-link" href="#main">Skip to main content</a>
+            {children}
+          {/* </LayoutClient> */}
+
       </body>
     </html>
   );
