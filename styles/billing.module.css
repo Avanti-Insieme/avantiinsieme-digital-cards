@@ -1,0 +1,263 @@
+/* styles/billing.module.css */
+
+.container {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 40px 20px;
+}
+
+.header {
+  margin-bottom: 40px;
+}
+
+.header h1 {
+  font-size: 32px;
+  font-weight: 700;
+  margin: 0 0 8px 0;
+  color: #1a1a1a;
+}
+
+.header p {
+  font-size: 16px;
+  color: #666;
+  margin: 0;
+}
+
+.error {
+  background: #fee;
+  color: #c00;
+  padding: 16px;
+  border-radius: 8px;
+  margin-bottom: 24px;
+  border-left: 4px solid #c00;
+}
+
+.section {
+  margin-bottom: 40px;
+  padding: 32px;
+  background: #f9f9f9;
+  border-radius: 12px;
+}
+
+.section h2 {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0 0 24px 0;
+  color: #1a1a1a;
+}
+
+.section p {
+  margin: 0 0 16px 0;
+  color: #666;
+  line-height: 1.6;
+}
+
+/* Plan Card */
+.planCard {
+  background: white;
+  padding: 24px;
+  border-radius: 8px;
+  border: 2px solid #e0e0e0;
+}
+
+.planInfo h3 {
+  font-size: 24px;
+  font-weight: 600;
+  margin: 0 0 12px 0;
+  color: #1a1a1a;
+}
+
+.price {
+  font-size: 32px;
+  font-weight: 700;
+  color: #0066cc;
+  margin: 0 0 16px 0;
+}
+
+.status {
+  margin: 8px 0;
+  font-size: 14px;
+  color: #666;
+}
+
+.status span {
+  font-weight: 600;
+  color: #4CAF50;
+  text-transform: capitalize;
+}
+
+.periodEnd {
+  margin: 8px 0;
+  font-size: 14px;
+  color: #666;
+}
+
+.canceledAt {
+  margin: 8px 0;
+  font-size: 14px;
+  color: #f44336;
+  font-weight: 600;
+}
+
+/* Usage Card */
+.usageCard {
+  background: white;
+  padding: 24px;
+  border-radius: 8px;
+  border: 2px solid #e0e0e0;
+}
+
+.usageItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 0;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.usageItem:last-child {
+  border-bottom: none;
+}
+
+.usageValue {
+  font-size: 20px;
+  font-weight: 600;
+  color: #0066cc;
+}
+
+.warning {
+  margin-top: 16px;
+  padding: 12px;
+  background: #fff3cd;
+  color: #856404;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+/* Pricing Grid */
+.pricingGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+@media (max-width: 768px) {
+  .pricingGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pricingCard {
+  background: white;
+  padding: 28px;
+  border-radius: 8px;
+  border: 2px solid #e0e0e0;
+  transition: all 0.3s ease;
+}
+
+.pricingCard:hover {
+  border-color: #0066cc;
+  box-shadow: 0 4px 12px rgba(0, 102, 204, 0.1);
+}
+
+.pricingCard.active {
+  border: 2px solid #0066cc;
+  background: #f0f7ff;
+}
+
+.pricingCard h3 {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0 0 8px 0;
+  color: #1a1a1a;
+}
+
+.pricingCard .price {
+  font-size: 28px;
+  margin-bottom: 24px;
+}
+
+.pricingCard .price span {
+  font-size: 14px;
+  font-weight: 400;
+  color: #666;
+}
+
+.features {
+  list-style: none;
+  margin: 0 0 24px 0;
+  padding: 0;
+}
+
+.features li {
+  padding: 8px 0;
+  color: #333;
+  font-size: 14px;
+}
+
+/* Buttons */
+.btnPrimary,
+.btnSecondary,
+.btnCurrent,
+.btnDanger {
+  width: 100%;
+  padding: 12px 24px;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btnPrimary {
+  background: #0066cc;
+  color: white;
+}
+
+.btnPrimary:hover:not(:disabled) {
+  background: #0052a3;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 102, 204, 0.3);
+}
+
+.btnPrimary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btnSecondary {
+  background: #e0e0e0;
+  color: #333;
+}
+
+.btnSecondary:hover:not(:disabled) {
+  background: #d0d0d0;
+}
+
+.btnCurrent {
+  background: #e0e0e0;
+  color: #666;
+  cursor: default;
+}
+
+.btnDanger {
+  background: #f44336;
+  color: white;
+}
+
+.btnDanger:hover {
+  background: #d32f2f;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(244, 67, 54, 0.3);
+}
+
+.cancelInfo {
+  margin-top: 16px;
+  padding: 12px;
+  background: #fff3cd;
+  color: #856404;
+  border-radius: 4px;
+  font-size: 13px;
+  line-height: 1.5;
+}
