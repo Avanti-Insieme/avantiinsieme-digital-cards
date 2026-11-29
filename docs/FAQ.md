@@ -79,6 +79,7 @@ Each area now lives in one folder under `features/`:
 - The app folder is mounted whole. `node_modules` and `.next` stay inside the container.
 - `.dockerignore` renamed to `Dockerfile.dockerignore`, so Docker actually reads it.
 - `start.sh` checks Compose correctly and seeds the admin account.
+- Compose passes the `FEATURE_ENABLE_*` flags through to the app container. Blank means the default.
 - The exposed Resend key and email password should be rotated. They were in the old compose file.
 
 ---
