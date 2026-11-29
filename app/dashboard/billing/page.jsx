@@ -9,7 +9,8 @@ import {
   getSubscription, 
   getUsage, 
   createCheckoutSession,
-  cancelSubscription 
+  cancelSubscription,
+  createPortalSession,
 } from '@/app/actions/billing';
 import styles from '@/styles/billing.module.css';
 
@@ -49,13 +50,12 @@ export default function BillingPage() {
     loadData();
   }, []);
 
-  const handleUpgrade = async (priceId, planType) => {
+  const handleUpgrade = async (planType) => {
     try {
       setCheckoutLoading(true);
       setError(null);
 
       const result = await createCheckoutSession({
-        priceId,
         planType,
         successUrl: `${window.location.origin}/dashboard/billing?success=true`,
         cancelUrl: `${window.location.origin}/dashboard/billing?canceled=true`,
@@ -71,6 +71,16 @@ export default function BillingPage() {
       console.error(err);
     } finally {
       setCheckoutLoading(false);
+    }
+  };
+
+  const handlePortal = async () => {
+    setError(null);
+    const result = await createPortalSession(window.location.href);
+    if (result.success && result.url) {
+      window.location.href = result.url;
+    } else {
+      setError(result.error || 'Could not open billing portal');
     }
   };
 
@@ -102,6 +112,9 @@ export default function BillingPage() {
 
   const isPremium = subscription?.plan && subscription.plan !== 'free';
   const canUpgrade = !isPremium || subscription.plan === 'single';
+  const hasActiveSub =
+    subscription?.status === 'active' &&
+    (subscription.plan === 'single' || subscription.plan === 'unlimited');
 
   return (
     <div className={styles.container}>
@@ -187,10 +200,7 @@ export default function BillingPage() {
             ) : (
               <button
                 className={styles.btnPrimary}
-                onClick={() => handleUpgrade(
-                  process.env.NEXT_PUBLIC_STRIPE_PRICE_SINGLE,
-                  'single'
-                )}
+                onClick={() => (hasActiveSub ? handlePortal() : handleUpgrade('single'))}
                 disabled={checkoutLoading}
               >
                 {checkoutLoading ? 'Processing...' : 'Upgrade Now'}
@@ -216,10 +226,7 @@ export default function BillingPage() {
             ) : (
               <button
                 className={styles.btnPrimary}
-                onClick={() => handleUpgrade(
-                  process.env.NEXT_PUBLIC_STRIPE_PRICE_UNLIMITED,
-                  'unlimited'
-                )}
+                onClick={() => (hasActiveSub ? handlePortal() : handleUpgrade('unlimited'))}
                 disabled={checkoutLoading}
               >
                 {checkoutLoading ? 'Processing...' : 'Upgrade Now'}
@@ -251,10 +258,7 @@ export default function BillingPage() {
         <p>Manage your invoices and billing history in the Stripe customer portal.</p>
         <button
           className={styles.btnSecondary}
-          onClick={() => {
-            // TODO: Implement Stripe portal access
-            window.location.href = 'https://billing.stripe.com/';
-          }}
+          onClick={handlePortal}
         >
           View Invoice History
         </button>

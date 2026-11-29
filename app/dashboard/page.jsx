@@ -6,8 +6,6 @@ import { C, GRADIENT } from '@/lib/theme';
 import { PORTAL_STATS, MY_CARDS, PLANS } from '@/lib/content';
 import CardRow from '@/components/portal/CardRow';
 
-export const metadata = { title: 'Dashboard - Avanti Cards' };
-
 export default function DashboardPage() {
   const { data: session } = useSession();
   const unlimited = PLANS.find((p) => p.id === 'unlimited');

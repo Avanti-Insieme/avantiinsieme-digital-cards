@@ -1,0 +1,10 @@
+.dashboardLayout {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #f7f8fc;
+}
+
+.main {
+  flex: 1;
+}

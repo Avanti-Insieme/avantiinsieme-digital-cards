@@ -1,8 +1,15 @@
 'use server';
 
 import { db } from '@/lib/db';
-import { auth } from '@/app/api/auth/[...nextauth]/route';
+import { auth } from '@/auth';
 import { z } from 'zod';
+import { getPlanInfo } from '@/lib/plans';
+
+// Optional URL fields: an empty string from the form means "not set"
+const optionalUrl = z.preprocess(
+  (v) => (v === '' ? null : v),
+  z.string().url().nullable().optional()
+);
 
 const cardSchema = z.object({
   slug: z.string().min(3).max(50).regex(/^[a-z0-9-]+$/, 'Slug must contain only lowercase letters, numbers, and hyphens'),
@@ -13,11 +20,11 @@ const cardSchema = z.object({
   bio: z.string().max(150).optional().nullable(),
   email: z.string().email(),
   phone: z.string().max(30).optional().nullable(),
-  website: z.string().url().optional().nullable(),
+  website: optionalUrl,
   location: z.string().max(100).optional().nullable(),
-  linkedin: z.string().url().optional().nullable(),
-  twitter: z.string().url().optional().nullable(),
-  instagram: z.string().url().optional().nullable(),
+  linkedin: optionalUrl,
+  twitter: optionalUrl,
+  instagram: optionalUrl,
   themeIndex: z.number().min(0).max(4).default(0),
   fontIndex: z.number().min(0).max(1).default(0),
 });
@@ -29,14 +36,19 @@ export async function createCard(data) {
 
     const validated = cardSchema.parse(data);
 
-    // Check plan limit
-    const cardCount = await db.card.count({ where: { userId: session.user.id } });
+    // Check plan limit (active subscription decides; otherwise free plan)
     const subscription = await db.subscription.findUnique({
       where: { userId: session.user.id },
     });
+    const { plan, cardsLimit } = getPlanInfo(subscription);
+    const cardCount = await db.card.count({ where: { userId: session.user.id } });
 
-    if (subscription?.plan === 'single' && cardCount >= 1) {
-      throw new Error('Single plan allows only 1 card. Upgrade to create more.');
+    if (cardCount >= cardsLimit) {
+      throw new Error(
+        plan === 'free'
+          ? 'The free plan includes 1 card. Subscribe to create more.'
+          : 'Single plan allows only 1 card. Upgrade to create more.'
+      );
     }
 
     // Check slug uniqueness

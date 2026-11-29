@@ -3,10 +3,17 @@
 
 import { stripe } from '@/lib/stripe';
 import { db } from '@/lib/db';
-import { sendPaymentReceiptEmail } from '@/lib/email';
+import { sendPaymentReceiptEmail, sendPaymentFailedEmail } from '@/lib/email';
 
 export const runtime = 'nodejs';
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+
+// Map a Stripe price ID back to our plan name
+function planFromPrice(priceId) {
+  if (priceId && priceId === process.env.STRIPE_PRICE_UNLIMITED) return 'unlimited';
+  if (priceId && priceId === process.env.STRIPE_PRICE_SINGLE) return 'single';
+  return null;
+}
 
 async function handleCheckoutSessionCompleted(event) {
   const session = event.data.object;
@@ -45,9 +52,7 @@ async function handleCheckoutSessionCompleted(event) {
   // Send receipt email
   const user = await db.user.findUnique({ where: { id: userId } });
   if (user) {
-    const amount = session.amount_total;
-    const planName = planType === 'unlimited' ? 'Unlimited Cards' : 'Single Card';
-    await sendPaymentReceiptEmail(user.email, planName, amount, new Date());
+    await sendPaymentReceiptEmail({ email: user.email, plan: planType });
   }
 }
 
@@ -66,6 +71,7 @@ async function handleCustomerSubscriptionUpdated(event) {
     where: { id: sub.id },
     data: {
       status: subscription.status,
+      plan: planFromPrice(subscription.items?.data?.[0]?.price?.id) ?? sub.plan,
       currentPeriodStart: new Date(subscription.current_period_start * 1000),
       currentPeriodEnd: new Date(subscription.current_period_end * 1000),
       canceledAt: subscription.canceled_at ? new Date(subscription.canceled_at * 1000) : null,
@@ -105,8 +111,7 @@ async function handleInvoicePaymentFailed(event) {
   // Send dunning email
   const user = await db.user.findUnique({ where: { id: sub.userId } });
   if (user) {
-    // TODO: Send dunning email via Resend
-    console.log(`Payment failed for ${user.email}`);
+    await sendPaymentFailedEmail({ email: user.email, plan: sub.plan });
   }
 }
 

@@ -1,13 +1,14 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { createCard, updateCard, getCard } from '@/app/actions/cards';
-import { C, GRADIENT, GRADIENTS, FONTS } from '@/lib/theme';
+import { C, GRADIENT, CARD_THEMES, CARD_FONTS } from '@/lib/theme';
 import CardPreview from './CardPreview';
 import Field from './Field';
 
 export default function CardEditor({ cardId }) {
+  const router = useRouter();
   const [state, setState] = useState({
     firstName: '',
     lastName: '',
@@ -70,6 +71,10 @@ export default function CardEditor({ cardId }) {
         : await updateCard(cardId, state);
 
       if (result.success) {
+        if (cardId === 'new' && result.card) {
+          router.replace(`/dashboard/cards/${result.card.id}/edit`);
+          return;
+        }
         setSaved(true);
         setError('');
       } else {
@@ -161,7 +166,7 @@ export default function CardEditor({ cardId }) {
               Color Theme
             </label>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '8px' }}>
-              {GRADIENTS.map((gradient, idx) => (
+              {CARD_THEMES.map((theme, idx) => (
                 <button
                   key={idx}
                   onClick={() => handleChange('themeIndex', idx)}
@@ -169,7 +174,7 @@ export default function CardEditor({ cardId }) {
                     width: '100%',
                     height: '50px',
                     borderRadius: '8px',
-                    background: gradient,
+                    background: theme.gradient,
                     border: state.themeIndex === idx ? `3px solid ${C.navy}` : '1px solid ' + C.slate,
                     cursor: 'pointer',
                   }}
@@ -184,7 +189,7 @@ export default function CardEditor({ cardId }) {
               Font Style
             </label>
             <div style={{ display: 'grid', gap: '8px' }}>
-              {FONTS.map((font, idx) => (
+              {CARD_FONTS.map((font, idx) => (
                 <button
                   key={idx}
                   onClick={() => handleChange('fontIndex', idx)}

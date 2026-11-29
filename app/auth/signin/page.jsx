@@ -1,36 +1,85 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { signIn } from 'next-auth/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { C } from '@/lib/theme';
 
-export default function SignIn() {
-  const [email, setEmail] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState('');
+const inputStyle = {
+  width: '100%',
+  padding: '12px 16px',
+  border: '1px solid #ccc',
+  borderRadius: 8,
+  marginBottom: 16,
+  fontSize: 16,
+  fontFamily: 'inherit',
+  boxSizing: 'border-box',
+};
+
+const buttonStyle = (disabled, primary) => ({
+  width: '100%',
+  padding: '12px 20px',
+  background: primary ? (disabled ? '#ccc' : '#667eea') : 'white',
+  color: primary ? 'white' : '#667eea',
+  border: primary ? 'none' : '1px solid #667eea',
+  borderRadius: 8,
+  fontWeight: 600,
+  fontSize: 16,
+  cursor: disabled ? 'not-allowed' : 'pointer',
+  marginTop: primary ? 0 : 12,
+});
+
+function SignInForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get('callbackUrl') || '/dashboard';
 
-  const handleSubmit = async (e) => {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  // Email + password (development test login; only registered outside production)
+  const handlePasswordSubmit = async (e) => {
     e.preventDefault();
     setIsLoading(true);
     setError('');
+    try {
+      const result = await signIn('credentials', {
+        email,
+        password,
+        redirect: false,
+        callbackUrl,
+      });
+      if (result?.error) {
+        setError('Invalid email or password.');
+        setIsLoading(false);
+        return;
+      }
+      router.push(callbackUrl);
+      router.refresh();
+    } catch (err) {
+      setError('An error occurred. Please try again.');
+      setIsLoading(false);
+    }
+  };
 
+  // Magic link by email
+  const handleMagicLink = async () => {
+    setIsLoading(true);
+    setError('');
     try {
       const result = await signIn('resend', {
         email,
-        redirect: true,
+        redirect: false,
         callbackUrl,
       });
-
-      if (result?.ok) {
-        router.push('/auth/verify');
-      } else {
+      if (result?.error) {
         setError('Failed to send sign-in email. Please try again.');
         setIsLoading(false);
+        return;
       }
+      router.push('/auth/verify');
     } catch (err) {
       setError('An error occurred. Please try again.');
       setIsLoading(false);
@@ -40,74 +89,65 @@ export default function SignIn() {
   return (
     <main style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', background: C.tintBg }}>
       <div id="main" style={{ maxWidth: 400, width: '100%', padding: '40px 20px' }}>
-        <div style={{ background: 'white', borderRadius: 12, padding: 40, boxShadow: `0 4px 6px rgba(0,0,0,0.1)` }}>
+        <div style={{ background: 'white', borderRadius: 12, padding: 40, boxShadow: '0 4px 6px rgba(0,0,0,0.1)' }}>
           <h1 style={{ fontSize: 28, fontWeight: 700, color: C.navy, marginBottom: 8 }}>
             Sign in to Avanti Cards
           </h1>
           <p style={{ fontSize: 14, color: C.slate, marginBottom: 32 }}>
-            Enter your email to get a magic sign-in link
+            Sign in with your password, or get a magic link by email.
           </p>
 
           {error && (
-            <div style={{
-              background: '#fee',
-              color: '#c33',
-              padding: 12,
-              borderRadius: 8,
-              marginBottom: 24,
-              fontSize: 14,
-            }}>
+            <div style={{ background: '#fee', color: '#c33', padding: 12, borderRadius: 8, marginBottom: 24, fontSize: 14 }}>
               {error}
             </div>
           )}
 
-          <form onSubmit={handleSubmit}>
-            <label style={{ display: 'block', marginBottom: 8, fontSize: 14, fontWeight: 500, color: C.navy }}>
+          <form onSubmit={handlePasswordSubmit}>
+            <label htmlFor="email" style={{ display: 'block', marginBottom: 8, fontSize: 14, fontWeight: 500, color: C.navy }}>
               Email address
             </label>
             <input
+              id="email"
               type="email"
               placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
               disabled={isLoading}
-              style={{
-                width: '100%',
-                padding: '12px 16px',
-                border: `1px solid ${C.slate}`,
-                borderRadius: 8,
-                marginBottom: 24,
-                fontSize: 16,
-                fontFamily: 'inherit',
-              }}
+              style={inputStyle}
             />
 
-            <button
-              type="submit"
+            <label htmlFor="password" style={{ display: 'block', marginBottom: 8, fontSize: 14, fontWeight: 500, color: C.navy }}>
+              Password
+            </label>
+            <input
+              id="password"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
               disabled={isLoading}
-              style={{
-                width: '100%',
-                padding: '12px 20px',
-                background: isLoading ? '#ccc' : '#667eea',
-                color: 'white',
-                border: 'none',
-                borderRadius: 8,
-                fontWeight: 600,
-                fontSize: 16,
-                cursor: isLoading ? 'not-allowed' : 'pointer',
-                opacity: isLoading ? 0.6 : 1,
-              }}
-            >
-              {isLoading ? 'Sending...' : 'Sign In'}
+              style={inputStyle}
+            />
+
+            <button type="submit" disabled={isLoading || !password} style={buttonStyle(isLoading || !password, true)}>
+              {isLoading ? 'Signing in...' : 'Sign in with password'}
             </button>
           </form>
 
-          <p style={{ fontSize: 12, color: C.slate, marginTop: 24, textAlign: 'center' }}>
-            We'll send you a link to sign in via email.
-          </p>
+          <button type="button" onClick={handleMagicLink} disabled={isLoading || !email} style={buttonStyle(isLoading || !email, false)}>
+            Email me a sign-in link
+          </button>
         </div>
       </div>
     </main>
+  );
+}
+
+export default function SignIn() {
+  return (
+    <Suspense fallback={null}>
+      <SignInForm />
+    </Suspense>
   );
 }
