@@ -42,7 +42,7 @@ if (testLoginEnabled) {
         if (!email || !password) return null;
 
         const user = await db.user.findUnique({ where: { email } });
-        if (!user?.passwordHash) return null;
+        if (!user?.passwordHash || user.disabledAt) return null;
 
         const ok = await bcrypt.compare(password, user.passwordHash);
         return ok ? { id: user.id, email: user.email, name: user.name } : null;
@@ -60,7 +60,23 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     error: '/auth/error',
   },
   callbacks: {
+    async signIn({ user }) {
+      if (!user?.id) return true;
+      const dbUser = await db.user.findUnique({
+        where: { id: user.id },
+        select: { disabledAt: true },
+      });
+      return !dbUser?.disabledAt;
+    },
     async jwt({ token, user }) {
+      // Sessions issued before an account was disabled must stop working.
+      if (token.id && !user) {
+        const dbUser = await db.user.findUnique({
+          where: { id: token.id },
+          select: { disabledAt: true },
+        });
+        if (!dbUser || dbUser.disabledAt) return { ...token, disabled: true };
+      }
       if (user) {
         token.id = user.id;
         token.email = user.email;
@@ -79,6 +95,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       return token;
     },
     async session({ session, token }) {
+      if (token.disabled) {
+        return { expires: new Date(0).toISOString() };
+      }
       if (session.user) {
         session.user.id = token.id;
         session.user.email = token.email;

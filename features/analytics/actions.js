@@ -27,7 +27,7 @@ export async function getCardAnalytics(cardId) {
     }
 
     // Get all events for this card
-    const events = await db.cardEvents.findMany({
+    const events = await db.cardEvent.findMany({
       where: { cardId },
       orderBy: { createdAt: 'desc' },
     });
@@ -83,7 +83,7 @@ export async function getAllCardsAnalytics() {
     // Get all user's cards
     const cards = await db.card.findMany({
       where: { userId: session.user.id },
-      select: { id, name, slug, createdAt },
+      select: { id: true, firstName: true, lastName: true, slug: true, createdAt: true },
     });
 
     // Get analytics for each card
@@ -139,12 +139,12 @@ export async function getCardTimeseries(cardId, days = 30) {
 
     const startDate = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 
-    const events = await db.cardEvents.findMany({
+    const events = await db.cardEvent.findMany({
       where: {
         cardId,
         createdAt: { gte: startDate },
       },
-      select: { eventType, createdAt },
+      select: { eventType: true, createdAt: true },
     });
 
     // Group by date

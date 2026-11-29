@@ -3,11 +3,32 @@
 
 'use client';
 
-import { useSession } from 'next-auth/react';
+import { useState } from 'react';
+import { useSession, signOut } from 'next-auth/react';
 import styles from '@/styles/settings.module.css';
+import { disableAccount } from '@/features/account/actions';
 
 export default function SettingsPage() {
   const { data: session } = useSession();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function handleDisable() {
+    const ok = window.confirm(
+      'Disable your account? Your paid subscription will be cancelled immediately, you will be signed out, and you will not be able to sign in. Your cards and data are kept.'
+    );
+    if (!ok) return;
+
+    setBusy(true);
+    setError('');
+    const result = await disableAccount();
+    if (!result.success) {
+      setBusy(false);
+      setError(result.error || 'Could not disable your account.');
+      return;
+    }
+    await signOut({ callbackUrl: '/' });
+  }
 
   return (
     <div className={styles.container}>
@@ -42,12 +63,13 @@ export default function SettingsPage() {
 
       <section className={styles.section}>
         <h2>Danger Zone</h2>
-        <button className={styles.btnDanger}>
-          Delete Account
+        <button className={styles.btnDanger} onClick={handleDisable} disabled={busy}>
+          {busy ? 'Disabling...' : 'Disable Account'}
         </button>
         <p className={styles.warning}>
-          This action cannot be undone. All your cards and data will be permanently deleted.
+          Your subscription is cancelled immediately and you will be signed out. Your cards and data are kept.
         </p>
+        {error && <p className={styles.warning}>{error}</p>}
       </section>
     </div>
   );

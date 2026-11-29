@@ -19,6 +19,7 @@ model User {
   updatedAt             DateTime   @updatedAt
   emailVerified         DateTime?
   passwordHash          String?
+  disabledAt            DateTime?
 
   // Relations
   subscriptions         Subscription[]
@@ -97,10 +98,12 @@ model CardEvent {
   id                    String     @id @default(cuid())
   cardId                String
   card                  Card       @relation(fields: [cardId], references: [id], onDelete: Cascade)
-  userId                String
-  user                  User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId                String?
+  user                  User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
 
-  type                  String     @db.VarChar(50) // "web_view", "wallet_save", "qr_scan", "vcf_download"
+  eventType             String     @db.VarChar(50) // "card_view", "apple_wallet_download", "google_wallet_save_requested", "social_share_<platform>"
+  referrer              String?    @db.VarChar(255)
+  userAgent             String?    @db.Text
   createdAt             DateTime   @default(now())
 
   @@index([cardId])

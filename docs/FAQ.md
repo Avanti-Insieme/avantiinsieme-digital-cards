@@ -93,12 +93,29 @@ Each area now lives in one folder under `features/`:
 
 ---
 
+## Known issues 1-5 fixed: public page, wallets, analytics, dashboard, account, tests
+
+- **Date:** 2026-11-29
+- **Branch:** `feature/modular-features`
+- **Status:** done, not committed, not yet run against a database
+
+What changed:
+
+- **Schema:** `CardEvent` now stores `eventType`, optional `userId`, `referrer` and `userAgent`, which is what the code writes. The field `type` is gone. `User` has `disabledAt`. On an existing database, `prisma db push` will ask before dropping `type`.
+- **Public card page** (`/cards/[slug]`): uses the real card fields. Only published cards are shown. The Google Wallet button appears only when its flag is on. The Apple Wallet button is removed, because that route needs the owner's sign-in.
+- **Google Wallet:** save links are issued only for published cards. The handler reads the card through a shared mapping, `features/wallets/cardForPass.js`, which Apple uses too.
+- **Analytics:** the `select` lists use real columns with `true` values. Event writes use `db.cardEvent`.
+- **Dashboard home:** shows the signed-in user's cards, plan, renewal date, and totals from analytics. The sample data is gone.
+- **Settings:** "Delete Account" is now "Disable Account". It cancels the Stripe subscription immediately, signs the user out, blocks sign-in, and keeps all data. If Stripe fails, the account stays enabled. Sessions issued before the change are rejected.
+- **Tests:** suites import the real modules, mocking only the database and the session. `babel.config.js` uses `next/babel`. 29 tests pass under `npx jest`.
+
+**Not checked here:** Prisma validation (the sandbox cannot download the engine) and any run against a database.
+
+---
+
 ## Known issues (open)
 
-- The public card page reads fields that the schema doesn't have (`name`, `bgColor`). It also has an `onClick` on a server-rendered button. Fix in the next group.
-- The public card page still shows wallet buttons when wallets are off. The buttons return a "turned off" response when clicked.
-- The Google Wallet handler has no sign-in check, so anyone can request a save link for any card ID.
-- The analytics action `getAllCardsAnalytics` uses bare names in a `select`, which fails at runtime.
-- Apple passes are unsigned. Google save links are not signed JWTs.
-- Dashboard home shows sample stats and a hard-coded renewal date. "Delete Account" does nothing.
-- The Jest tests copy functions into the test files instead of importing app code, so they don't guard the real code.
+- **Apple passes are unsigned.** Signing needs your Apple pass certificate and team ID.
+- **Google save links are not signed JWTs.** Signing needs a Google Wallet service account key.
+- **Account checks run on every session read.** That adds one small query per request. Fine for now; cache it later if it shows up in timings.
+- **Integration and end-to-end tests** still need a running database.

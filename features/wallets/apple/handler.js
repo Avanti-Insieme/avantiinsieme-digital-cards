@@ -5,6 +5,7 @@ import { auth } from '@/auth';
 import { db } from '@/lib/db';
 import { isFeatureEnabled } from '@/features/flags';
 import { generateAppleWalletPass } from '@/features/wallets/apple/pass';
+import { cardForPass } from '@/features/wallets/cardForPass';
 import JSZip from 'jszip';
 
 export const runtime = 'nodejs';
@@ -42,20 +43,7 @@ export async function handleAppleWalletGet(request, { params }) {
     }
 
     // Generate Apple Wallet pass
-    const passResult = await generateAppleWalletPass({
-      id: card.id,
-      slug: card.slug,
-      name: card.name,
-      title: card.title,
-      company: card.company,
-      email: card.email,
-      phone: card.phone,
-      website: card.website,
-      address: card.address,
-      bgColor: card.bgColor,
-      fgColor: card.fgColor,
-      labelColor: card.labelColor,
-    });
+    const passResult = await generateAppleWalletPass(cardForPass(card));
 
     if (!passResult.success) {
       return new Response('Failed to generate pass', { status: 500 });
@@ -71,7 +59,7 @@ export async function handleAppleWalletGet(request, { params }) {
     const zipBuffer = await zip.generateAsync({ type: 'arraybuffer' });
 
     // Log event
-    await db.cardEvents.create({
+    await db.cardEvent.create({
       data: {
         cardId: card.id,
         eventType: 'apple_wallet_download',

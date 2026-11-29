@@ -161,8 +161,8 @@ export async function getPublicCard(slug) {
     await db.cardEvent.create({
       data: {
         cardId: card.id,
-        userId: card.userId,
-        type: 'web_view',
+        eventType: 'card_view',
+        referrer: 'direct',
       },
     });
 

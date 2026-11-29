@@ -20,7 +20,7 @@ export async function handleShareEvent(request, { params }) {
     }
 
     // Log event
-    await db.cardEvents.create({
+    await db.cardEvent.create({
       data: {
         cardId: id,
         eventType: `social_share_${platform}`,

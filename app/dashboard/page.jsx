@@ -1,15 +1,75 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { C, GRADIENT } from '@/lib/theme';
-import { PORTAL_STATS, MY_CARDS, PLANS } from '@/lib/content';
 import CardRow from '@/features/cards/CardRow';
+import { listCards } from '@/features/cards/actions';
+import { getUsage, getSubscription } from '@/features/billing/actions';
+import { getAllCardsAnalytics } from '@/features/analytics/actions';
+
+const PLAN_LABELS = { free: 'Free', single: 'Single Card', unlimited: 'Unlimited' };
+
+function initialsOf(card) {
+  return `${card.firstName?.[0] || ''}${card.lastName?.[0] || ''}`.toUpperCase();
+}
+
+// Shape the database card for CardRow.
+function toRow(card) {
+  return {
+    id: card.id,
+    initials: initialsOf(card),
+    name: `${card.firstName} ${card.lastName}`.trim(),
+    title: [card.jobTitle, card.company].filter(Boolean).join(' - '),
+    short: `/${card.slug.toUpperCase()}`,
+    url: `/cards/${card.slug}`,
+  };
+}
 
 export default function DashboardPage() {
   const { data: session } = useSession();
-  const unlimited = PLANS.find((p) => p.id === 'unlimited');
   const userName = session?.user?.name || session?.user?.email?.split('@')[0] || 'User';
+
+  const [cards, setCards] = useState([]);
+  const [usage, setUsage] = useState(null);
+  const [subscription, setSubscription] = useState(null);
+  const [totals, setTotals] = useState(null);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([listCards(), getUsage(), getSubscription(), getAllCardsAnalytics()]).then(
+      ([cardsRes, usageRes, subRes, analyticsRes]) => {
+        if (!active) return;
+        setCards(cardsRes.success ? cardsRes.cards : []);
+        setUsage(usageRes.success ? usageRes.usage : null);
+        setSubscription(subRes.success ? subRes.subscription : null);
+        setTotals(analyticsRes.success ? analyticsRes.totals : null);
+        setLoaded(true);
+      }
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const planLabel = PLAN_LABELS[usage?.plan] || PLAN_LABELS[subscription?.plan] || 'Free';
+  const renewal =
+    subscription?.status === 'active' && subscription?.currentPeriodEnd
+      ? `renews ${new Date(subscription.currentPeriodEnd).toLocaleDateString()}`
+      : null;
+  const showUpgrade = usage && usage.plan !== 'unlimited';
+
+  const stats = [
+    {
+      label: 'Cards',
+      value: String(cards.length),
+      sub: usage ? `of ${usage.cardsLimit >= 99999 ? 'unlimited' : usage.cardsLimit} on your plan` : null,
+    },
+    { label: 'Wallet saves', value: totals ? String(totals.totalDownloads) : '-' },
+    { label: 'Web views', value: totals ? String(totals.totalViews) : '-' },
+  ];
 
   return (
     <div style={{ padding: 'clamp(24px,3.5vw,40px) clamp(20px,3vw,32px)' }}>
@@ -36,7 +96,9 @@ export default function DashboardPage() {
             >
               Welcome back, {userName}
             </h1>
-            <p style={{ fontSize: '15px', color: C.body, margin: 0 }}>Single Card plan - renews Sept 14, 2026</p>
+            <p style={{ fontSize: '15px', color: C.body, margin: 0 }}>
+              {planLabel} plan{renewal ? ` - ${renewal}` : ''}
+            </p>
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
             <Link
@@ -79,7 +141,7 @@ export default function DashboardPage() {
             marginBottom: '40px',
           }}
         >
-          {PORTAL_STATS.map((stat) => (
+          {stats.map((stat) => (
             <div key={stat.label} style={{ background: C.white, padding: '20px', borderRadius: '12px' }}>
               <p style={{ fontSize: '13px', color: C.slate, margin: '0 0 8px', fontWeight: 500 }}>
                 {stat.label}
@@ -87,12 +149,13 @@ export default function DashboardPage() {
               <p style={{ fontSize: '28px', fontWeight: 700, color: C.navy, margin: 0 }}>
                 {stat.value}
               </p>
+              {stat.sub && <p style={{ fontSize: '13px', color: C.slate, margin: '6px 0 0' }}>{stat.sub}</p>}
             </div>
           ))}
         </div>
 
         {/* Upgrade CTA */}
-        {unlimited && (
+        {showUpgrade && (
           <div
             style={{
               background: C.tintBg,
@@ -135,8 +198,11 @@ export default function DashboardPage() {
             My Cards
           </h2>
           <div style={{ display: 'grid', gap: '12px' }}>
-            {MY_CARDS.map((card) => (
-              <CardRow key={card.id} card={card} />
+            {loaded && cards.length === 0 && (
+              <p style={{ fontSize: '14px', color: C.body, margin: 0 }}>No cards yet.</p>
+            )}
+            {cards.map((card) => (
+              <CardRow key={card.id} card={toRow(card)} />
             ))}
           </div>
         </div>

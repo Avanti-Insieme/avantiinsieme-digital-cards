@@ -1,269 +1,101 @@
-// __tests__/api/auth/route.test.js
-// Comprehensive test suite for email verification fix
-
-// jest, describe, it, expect are all available globally in Jest
-
-// Mock the db module
+// Tests the real auth configuration: sign-in guard, JWT/session callbacks, and test login.
+jest.mock('next-auth', () => ({
+  __esModule: true,
+  default: jest.fn((config) => {
+    global.__authConfig = config;
+    return { handlers: {}, auth: jest.fn(), signIn: jest.fn(), signOut: jest.fn() };
+  }),
+}));
+jest.mock('next-auth/providers/resend', () => ({
+  __esModule: true,
+  default: jest.fn(() => ({ id: 'resend' })),
+}));
+jest.mock('next-auth/providers/credentials', () => ({
+  __esModule: true,
+  default: jest.fn((options) => ({ id: 'credentials', ...options })),
+}));
+jest.mock('@auth/prisma-adapter', () => ({ PrismaAdapter: jest.fn(() => ({})) }));
+jest.mock('@/lib/email', () => ({ sendVerificationEmail: jest.fn() }));
 jest.mock('@/lib/db', () => ({
-  db: {
-    user: {
-      findUnique: jest.fn(),
-      update: jest.fn(),
-      create: jest.fn(),
-    },
-    verificationToken: {
-      delete: jest.fn(),
-    },
-  },
+  db: { user: { findUnique: jest.fn() } },
 }));
 
+const bcrypt = require('bcryptjs');
 const { db } = require('@/lib/db');
+require('@/auth');
+const config = global.__authConfig;
 
-describe('Email Verification Callbacks', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
+const credentialsProvider = () => config.providers.find((p) => p.id === 'credentials');
+
+beforeEach(() => {
+  jest.clearAllMocks();
+});
+
+describe('signIn callback', () => {
+  it('allows an active user', async () => {
+    db.user.findUnique.mockResolvedValue({ disabledAt: null });
+    expect(await config.callbacks.signIn({ user: { id: 'u1' } })).toBe(true);
   });
 
-  describe('JWT Callback - emailVerified Field', () => {
-    it('should fetch emailVerified from database when user is present', async () => {
-      const mockUser = {
-        id: 'user-123',
-        email: 'test@example.com',
-      };
-
-      const mockDbUser = {
-        emailVerified: new Date('2026-10-06T00:00:00Z'),
-      };
-
-      db.user.findUnique.mockResolvedValue(mockDbUser);
-
-      const token = {};
-      const result = await jwtCallback({
-        token,
-        user: mockUser,
-        account: null,
-      });
-
-      expect(db.user.findUnique).toHaveBeenCalledWith({
-        where: { email: 'test@example.com' },
-        select: { emailVerified: true },
-      });
-      expect(result.emailVerified).toEqual(mockDbUser.emailVerified);
-      expect(result.id).toBe('user-123');
-      expect(result.email).toBe('test@example.com');
-    });
-
-    it('should handle missing emailVerified gracefully', async () => {
-      const mockUser = {
-        id: 'user-123',
-        email: 'test@example.com',
-      };
-
-      db.user.findUnique.mockResolvedValue({
-        emailVerified: null,
-      });
-
-      const token = {};
-      const result = await jwtCallback({
-        token,
-        user: mockUser,
-        account: null,
-      });
-
-      expect(result.emailVerified).toBeNull();
-    });
-
-    it('should handle database errors gracefully', async () => {
-      const mockUser = {
-        id: 'user-123',
-        email: 'test@example.com',
-      };
-
-      db.user.findUnique.mockRejectedValue(
-        new Error('Database connection failed')
-      );
-
-      const token = {};
-      const result = await jwtCallback({
-        token,
-        user: mockUser,
-        account: null,
-      });
-
-      expect(result.id).toBe('user-123');
-      expect(result.email).toBe('test@example.com');
-      expect(result.emailVerified).toBeUndefined();
-    });
-
-    it('should not query database if no user is present', async () => {
-      const token = { id: 'existing-token-id' };
-      const result = await jwtCallback({
-        token,
-        user: null,
-        account: null,
-      });
-
-      expect(db.user.findUnique).not.toHaveBeenCalled();
-      expect(result).toBe(token);
-    });
-  });
-
-  describe('Session Callback - Verification Status', () => {
-    it('should include emailVerified in session from JWT token', async () => {
-      const session = {
-        user: {
-          email: 'test@example.com',
-        },
-      };
-
-      const token = {
-        id: 'user-123',
-        email: 'test@example.com',
-        emailVerified: new Date('2026-10-06T00:00:00Z'),
-      };
-
-      const result = await sessionCallback({
-        session,
-        token,
-      });
-
-      expect(result.user.id).toBe('user-123');
-      expect(result.user.emailVerified).toEqual(token.emailVerified);
-    });
-
-    it('should handle undefined emailVerified in token', async () => {
-      const session = {
-        user: {
-          email: 'test@example.com',
-        },
-      };
-
-      const token = {
-        id: 'user-123',
-        email: 'test@example.com',
-        emailVerified: null,
-      };
-
-      const result = await sessionCallback({
-        session,
-        token,
-      });
-
-      expect(result.user.emailVerified).toBeNull();
-    });
-  });
-
-  describe('Complete Email Verification Flow', () => {
-    it('should verify user after successful token consumption', async () => {
-      const userEmail = 'newuser@example.com';
-      const verificationDate = new Date('2026-10-06T00:00:00Z');
-
-      const verifiedUser = {
-        id: 'user-new',
-        email: userEmail,
-      };
-
-      db.user.findUnique.mockResolvedValue({
-        emailVerified: verificationDate,
-      });
-
-      const token = await jwtCallback({
-        token: {},
-        user: verifiedUser,
-        account: null,
-      });
-
-      const session = {
-        user: { email: userEmail },
-      };
-
-      const finalSession = await sessionCallback({
-        session,
-        token,
-      });
-
-      expect(finalSession.user.emailVerified).toEqual(verificationDate);
-      expect(finalSession.user.email).toBe(userEmail);
-    });
-
-    it('should not verify user if emailVerified is still null', async () => {
-      const userEmail = 'unverified@example.com';
-
-      const user = {
-        id: 'user-unverified',
-        email: userEmail,
-      };
-
-      db.user.findUnique.mockResolvedValue({
-        emailVerified: null,
-      });
-
-      const token = await jwtCallback({
-        token: {},
-        user,
-        account: null,
-      });
-
-      const session = {
-        user: { email: userEmail },
-      };
-
-      const finalSession = await sessionCallback({
-        session,
-        token,
-      });
-
-      expect(finalSession.user.emailVerified).toBeNull();
-    });
-  });
-
-  describe('SignIn Callback', () => {
-    it('should allow sign-in when email provider verifies token', async () => {
-      const result = await signInCallback({
-        user: {
-          id: 'user-123',
-          email: 'test@example.com',
-        },
-        account: null,
-        profile: null,
-        email: null,
-        credentials: null,
-      });
-
-      expect(result).toBe(true);
-    });
+  it('blocks a disabled user', async () => {
+    db.user.findUnique.mockResolvedValue({ disabledAt: new Date() });
+    expect(await config.callbacks.signIn({ user: { id: 'u1' } })).toBe(false);
   });
 });
 
-// Mock callback functions
-async function jwtCallback({ token, user, account }) {
-  if (user) {
-    token.id = user.id;
-    token.email = user.email;
-    try {
-      const dbUser = await db.user.findUnique({
-        where: { email: user.email || token.email },
-        select: { emailVerified: true },
-      });
-      if (dbUser) {
-        token.emailVerified = dbUser.emailVerified;
-      }
-    } catch (err) {
-      console.error('Error fetching emailVerified from DB:', err.message);
-    }
-  }
-  return token;
-}
+describe('jwt callback', () => {
+  it('marks an existing token as disabled once the account is disabled', async () => {
+    db.user.findUnique.mockResolvedValue({ disabledAt: new Date() });
+    const token = await config.callbacks.jwt({ token: { id: 'u1' } });
+    expect(token.disabled).toBe(true);
+  });
 
-async function sessionCallback({ session, token }) {
-  if (session.user) {
-    session.user.id = token.id;
-    session.user.email = token.email;
-    session.user.emailVerified = token.emailVerified;
-  }
-  return session;
-}
+  it('leaves an active user\'s token alone', async () => {
+    db.user.findUnique.mockResolvedValue({ disabledAt: null });
+    const token = await config.callbacks.jwt({ token: { id: 'u1' } });
+    expect(token.disabled).toBeUndefined();
+  });
+});
 
-async function signInCallback({ user, account, profile, email, credentials }) {
-  return true;
-}
+describe('session callback', () => {
+  it('returns an empty, expired session for a disabled token', async () => {
+    const session = await config.callbacks.session({
+      session: { user: { name: 'x' } },
+      token: { id: 'u1', disabled: true },
+    });
+    expect(session.user).toBeUndefined();
+    expect(new Date(session.expires).getTime()).toBe(0);
+  });
+
+  it('copies the user id onto the session for an active token', async () => {
+    const session = await config.callbacks.session({
+      session: { user: {} },
+      token: { id: 'u1', email: 'a@b.c', emailVerified: null },
+    });
+    expect(session.user.id).toBe('u1');
+  });
+});
+
+describe('test login (Credentials provider)', () => {
+  it('is registered outside production', () => {
+    expect(credentialsProvider()).toBeDefined();
+  });
+
+  it('accepts the correct password for an active user', async () => {
+    const passwordHash = await bcrypt.hash('password', 4);
+    db.user.findUnique.mockResolvedValue({
+      id: 'u1', email: 'admin@test.com', name: 'Admin', passwordHash, disabledAt: null,
+    });
+    const user = await credentialsProvider().authorize({ email: 'admin@test.com', password: 'password' });
+    expect(user).toEqual({ id: 'u1', email: 'admin@test.com', name: 'Admin' });
+  });
+
+  it('rejects a disabled user even with the right password', async () => {
+    const passwordHash = await bcrypt.hash('password', 4);
+    db.user.findUnique.mockResolvedValue({
+      id: 'u1', email: 'admin@test.com', passwordHash, disabledAt: new Date(),
+    });
+    const user = await credentialsProvider().authorize({ email: 'admin@test.com', password: 'password' });
+    expect(user).toBeNull();
+  });
+});

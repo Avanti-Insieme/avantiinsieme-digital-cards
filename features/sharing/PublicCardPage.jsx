@@ -1,29 +1,35 @@
 // app/cards/[slug]/page.jsx
-// Public card view - unauthenticated, shareable
+// Public card view - unauthenticated, shareable.
+// Only published cards are shown.
 
 import { db } from '@/lib/db';
 import { isFeatureEnabled } from '@/features/flags';
 import { notFound } from 'next/navigation';
 import styles from '@/styles/public-card.module.css';
 
+function fullName(card) {
+  return `${card.firstName} ${card.lastName}`.trim();
+}
+
 export async function generateMetadata({ params }) {
   if (!isFeatureEnabled('sharing')) return { title: 'Card Not Found' };
   const { slug } = await params;
   const card = await db.card.findUnique({
-    where: { slug: slug },
-    select: { name, title, company, email, bgColor, fgColor },
+    where: { slug },
+    select: { firstName: true, lastName: true, jobTitle: true, company: true, isPublished: true },
   });
 
-  if (!card) {
+  if (!card || !card.isPublished) {
     return { title: 'Card Not Found' };
   }
 
+  const name = fullName(card);
   return {
-    title: `${card.name}'s Digital Business Card | Avanti`,
-    description: `${card.title} at ${card.company}. View contact info and add to wallet.`,
+    title: `${name}'s Digital Business Card | Avanti`,
+    description: `${card.jobTitle} at ${card.company}. View contact info and add to wallet.`,
     openGraph: {
-      title: `${card.name}'s Business Card`,
-      description: `${card.title} - ${card.company}`,
+      title: `${name}'s Business Card`,
+      description: `${card.jobTitle} - ${card.company}`,
       url: `https://avanti.cards/${slug}`,
       type: 'profile',
     },
@@ -33,16 +39,14 @@ export async function generateMetadata({ params }) {
 export default async function PublicCardPage({ params }) {
   if (!isFeatureEnabled('sharing')) notFound();
   const { slug } = await params;
-  const card = await db.card.findUnique({
-    where: { slug: slug },
-  });
+  const card = await db.card.findUnique({ where: { slug } });
 
-  if (!card) {
+  if (!card || !card.isPublished) {
     notFound();
   }
 
   // Log view event
-  await db.cardEvents.create({
+  await db.cardEvent.create({
     data: {
       cardId: card.id,
       eventType: 'card_view',
@@ -51,23 +55,21 @@ export default async function PublicCardPage({ params }) {
   });
 
   // Get view count
-  const viewCount = await db.cardEvents.count({
+  const viewCount = await db.cardEvent.count({
     where: { cardId: card.id, eventType: 'card_view' },
   });
 
+  const name = fullName(card);
+  const showGoogleWallet = isFeatureEnabled('google-wallet');
+
   return (
     <div className={styles.container}>
-      <div 
-        className={styles.card}
-        style={{
-          backgroundColor: card.bgColor || '#336fcc',
-          color: card.fgColor || '#ffffff',
-        }}
-      >
+      <div className={styles.card}>
         <div className={styles.header}>
-          <h1 className={styles.name}>{card.name}</h1>
-          <p className={styles.title}>{card.title || 'Professional'}</p>
-          <p className={styles.company}>{card.company || 'Avanti'}</p>
+          <h1 className={styles.name}>{name}</h1>
+          <p className={styles.title}>{card.jobTitle}</p>
+          <p className={styles.company}>{card.company}</p>
+          {card.bio && <p className={styles.title}>{card.bio}</p>}
         </div>
 
         <div className={styles.divider}></div>
@@ -107,47 +109,40 @@ export default async function PublicCardPage({ params }) {
             </div>
           )}
 
-          {card.address && (
+          {card.location && (
             <div className={styles.field}>
               <span className={styles.icon}>📍</span>
               <div>
-                <p className={styles.label}>Address</p>
-                <p className={styles.value}>{card.address}</p>
+                <p className={styles.label}>Location</p>
+                <p className={styles.value}>{card.location}</p>
               </div>
             </div>
           )}
         </div>
 
-        <div className={styles.divider}></div>
-
-        <div className={styles.actions}>
-          <a 
-            href={`/api/cards/${card.id}/apple-wallet`}
-            className={styles.button}
-            download
-          >
-            ⌚ Add to Apple Wallet
-          </a>
-          <button 
-            onClick={() => window.location.href = `/api/cards/${card.id}/google-wallet`}
-            className={styles.button}
-          >
-            🔵 Add to Google Wallet
-          </button>
-        </div>
+        {showGoogleWallet && (
+          <>
+            <div className={styles.divider}></div>
+            <div className={styles.actions}>
+              <a href={`/api/cards/${card.id}/google-wallet`} className={styles.button}>
+                🔵 Add to Google Wallet
+              </a>
+            </div>
+          </>
+        )}
 
         <div className={styles.sharing}>
           <p className={styles.shareLabel}>Share:</p>
           <div className={styles.shareButtons}>
-            <a 
-              href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(`Check out ${card.name}'s digital card`)}&url=https://avanti.cards/${card.slug}`}
+            <a
+              href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(`Check out ${name}'s digital card`)}&url=https://avanti.cards/${card.slug}`}
               target="_blank"
               rel="noopener noreferrer"
               className={styles.shareBtn}
             >
               𝕏
             </a>
-            <a 
+            <a
               href={`https://www.linkedin.com/sharing/share-offsite/?url=https://avanti.cards/${card.slug}`}
               target="_blank"
               rel="noopener noreferrer"

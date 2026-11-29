@@ -4,6 +4,7 @@
 import { db } from '@/lib/db';
 import { isFeatureEnabled } from '@/features/flags';
 import { createGoogleWalletPass } from '@/features/wallets/google/pass';
+import { cardForPass } from '@/features/wallets/cardForPass';
 
 export const runtime = 'nodejs';
 
@@ -19,22 +20,12 @@ export async function handleGoogleWalletGet(request, { params }) {
       where: { id },
     });
 
-    if (!card) {
+    // Only published cards can be saved, matching what the public page shows.
+    if (!card || !card.isPublished) {
       return new Response('Card not found', { status: 404 });
     }
 
-    const result = await createGoogleWalletPass({
-      id: card.id,
-      slug: card.slug,
-      name: card.name,
-      title: card.title,
-      company: card.company,
-      email: card.email,
-      phone: card.phone,
-      website: card.website,
-      bgColor: card.bgColor,
-      userId: card.userId,
-    });
+    const result = await createGoogleWalletPass(cardForPass(card));
 
     if (!result.success) {
       return new Response(JSON.stringify({ error: result.error }), {
@@ -43,7 +34,7 @@ export async function handleGoogleWalletGet(request, { params }) {
       });
     }
 
-    await db.cardEvents.create({
+    await db.cardEvent.create({
       data: {
         cardId: card.id,
         eventType: 'google_wallet_save_requested',
