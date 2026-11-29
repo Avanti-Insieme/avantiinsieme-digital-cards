@@ -41,8 +41,10 @@ export async function handleGoogleWalletGet(request, { params }) {
       },
     });
 
-    return new Response(JSON.stringify({ saveUrl: result.saveUrl }), {
-      headers: { 'Content-Type': 'application/json' },
+    // Send the visitor straight to Google's save page.
+    return new Response(null, {
+      status: 302,
+      headers: { Location: result.saveUrl },
     });
   } catch (error) {
     console.error('Google Wallet API error:', error);

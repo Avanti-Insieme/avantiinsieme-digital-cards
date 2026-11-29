@@ -1,149 +1,157 @@
 // features/wallets/google/pass.js
-// Google Wallet integration for digital business cards
+// Google Wallet: one generic class for all Avanti cards, one object per card,
+// and a signed "save to wallet" JWT.
+//
+// Required environment:
+//   GOOGLE_WALLET_ISSUER_ID              Issuer ID from the Google Pay & Wallet Console
+//   GOOGLE_WALLET_SERVICE_ACCOUNT_JSON   Service account key: raw JSON or base64 of it
+// Optional:
+//   GOOGLE_WALLET_ORIGINS                Comma-separated origins for the save link (default https://avanti.cards)
 
+import crypto from 'node:crypto';
 import { google } from 'googleapis';
 
-// Initialize Google Wallet client
-const initializeGoogleWallet = () => {
-  const serviceAccountJson = process.env.GOOGLE_WALLET_SERVICE_ACCOUNT_JSON;
+const CLASS_SUFFIX = 'avanti_business_card';
+const WALLET_SCOPE = 'https://www.googleapis.com/auth/wallet_object.issuer';
 
-  if (!serviceAccountJson) {
-    throw new Error('GOOGLE_WALLET_SERVICE_ACCOUNT_JSON not configured');
+export function loadServiceAccount() {
+  const raw = process.env.GOOGLE_WALLET_SERVICE_ACCOUNT_JSON;
+  if (!raw) throw new Error('GOOGLE_WALLET_SERVICE_ACCOUNT_JSON is not configured');
+
+  const text = raw.trim().startsWith('{') ? raw : Buffer.from(raw.trim(), 'base64').toString('utf8');
+  const serviceAccount = JSON.parse(text);
+  if (!serviceAccount.client_email || !serviceAccount.private_key) {
+    throw new Error('Service account JSON is missing client_email or private_key');
   }
+  return serviceAccount;
+}
 
-  const serviceAccount = JSON.parse(serviceAccountJson);
+export function loadIssuerId() {
+  const issuerId = process.env.GOOGLE_WALLET_ISSUER_ID?.trim();
+  if (!issuerId) throw new Error('GOOGLE_WALLET_ISSUER_ID is not configured');
+  return issuerId;
+}
 
+function allowedOrigins() {
+  return (process.env.GOOGLE_WALLET_ORIGINS || 'https://avanti.cards')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+}
+
+function walletClient(serviceAccount) {
   const auth = new google.auth.GoogleAuth({
     credentials: serviceAccount,
-    scopes: ['https://www.googleapis.com/auth/wallet_object.issuer'],
+    scopes: [WALLET_SCOPE],
   });
+  return google.walletobjects({ version: 'v1', auth });
+}
 
-  return auth;
-};
+// The shared class: one per issuer, not one per card.
+export const generateWalletClass = (classId) => ({
+  id: classId,
+  issuerName: 'Avanti',
+  reviewStatus: 'UNDER_REVIEW',
+  hexBackgroundColor: '#336fcc',
+});
 
-// Generate Google Wallet pass class JSON
-export const generateWalletClass = (card) => {
-  const classId = `3388000000022892031.avanti_card_${card.id}`;
+// The per-card fields. Used for both insert and patch.
+export const generateWalletFields = (card) => ({
+  cardTitle: { defaultValue: { language: 'en-US', value: 'Avanti Business Card' } },
+  header: { defaultValue: { language: 'en-US', value: card.name } },
+  subheader: { defaultValue: { language: 'en-US', value: card.title || 'Professional' } },
+  textModulesData: [
+    { header: 'Contact', body: `${card.email}${card.phone ? `\n${card.phone}` : ''}` },
+    { header: 'Company', body: card.company || 'Avanti' },
+  ],
+  barcode: {
+    type: 'QR_CODE',
+    value: `https://avanti.cards/${card.slug}`,
+    alternateText: `avanti.cards/${card.slug}`,
+  },
+});
 
-  return {
-    id: classId,
-    issuerName: 'Avanti',
-    reviewStatus: 'UNDER_REVIEW',
-    cardPresenterStyle: 'TILT_INTERACTION',
-    hexBackgroundColor: card.bgColor || '#336fcc',
-    textModulesData: [
-      {
-        header: 'Card Information',
-        body: `${card.name} - ${card.title || 'Professional'}`,
-      },
-      {
-        header: 'Contact',
-        body: `${card.email}\n${card.phone || 'Contact via email'}`,
-      },
-    ],
-    infoModuleData: {
-      labelValueRows: [
-        {
-          columns: [
-            {
-              label: 'Company',
-              value: card.company || 'Avanti',
-            },
-          ],
-        },
-        {
-          columns: [
-            {
-              label: 'Website',
-              value: card.website || 'avanti.cards',
-            },
-          ],
-        },
-      ],
-    },
+export const generateWalletObject = (card, objectId, classId) => ({
+  id: objectId,
+  classId,
+  state: 'ACTIVE',
+  ...generateWalletFields(card),
+});
+
+// Google's save links carry a JWT signed with the service account key.
+export function signSaveToken(serviceAccount, objectId, now = Math.floor(Date.now() / 1000)) {
+  const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+
+  const header = { alg: 'RS256', typ: 'JWT' };
+  const claims = {
+    iss: serviceAccount.client_email,
+    aud: 'google',
+    typ: 'savetowallet',
+    iat: now,
+    origins: allowedOrigins(),
+    payload: { genericObjects: [{ id: objectId }] },
   };
-};
 
-// Generate Google Wallet pass object JSON
-export const generateWalletObject = (card, classId) => {
-  const objectId = `3388000000022892031.${card.id}_${Date.now()}`;
+  const unsigned = `${encode(header)}.${encode(claims)}`;
+  const signature = crypto
+    .createSign('RSA-SHA256')
+    .update(unsigned)
+    .sign(serviceAccount.private_key, 'base64url');
 
-  return {
-    id: objectId,
-    classId: classId,
-    state: 'ACTIVE',
-    customData: JSON.stringify({
-      cardId: card.id,
-      slug: card.slug,
-      userId: card.userId,
-    }),
-    textModulesData: [
-      {
-        header: 'About',
-        body: `View full card at avanti.cards/${card.slug}`,
-      },
-    ],
-    barcode: {
-      type: 'QR_CODE',
-      value: `https://avanti.cards/${card.slug}`,
-      alternateText: `avanti.cards/${card.slug}`,
-    },
-  };
-};
+  return `${unsigned}.${signature}`;
+}
 
-// Create or update Google Wallet pass
+const statusOf = (error) => error?.code ?? error?.response?.status;
+
+async function ensureClass(wallet, classId) {
+  try {
+    await wallet.genericclass.get({ resourceId: classId });
+  } catch (error) {
+    if (statusOf(error) !== 404) throw error;
+    await wallet.genericclass.insert({ requestBody: generateWalletClass(classId) });
+  }
+}
+
+// Creates the card's wallet object, or refreshes it if it already exists,
+// and returns a save link.
 export const createGoogleWalletPass = async (card) => {
   try {
     if (!card.id || !card.name || !card.email) {
       throw new Error('Card missing required fields');
     }
 
-    const auth = initializeGoogleWallet();
-    const walletobjects = google.walletobjects({
-      version: 'v1',
-      auth,
-    });
+    const serviceAccount = loadServiceAccount();
+    const issuerId = loadIssuerId();
+    const wallet = walletClient(serviceAccount);
 
-    // Class ID
-    const classId = `3388000000022892031.avanti_card_${card.id}`;
-    const objectId = `3388000000022892031.${card.id}_${Date.now()}`;
+    const classId = `${issuerId}.${CLASS_SUFFIX}`;
+    const objectId = `${issuerId}.${card.id}`;
 
-    // Generate class and object
-    const walletClass = generateWalletClass(card);
-    const walletObject = generateWalletObject(card, classId);
+    await ensureClass(wallet, classId);
 
-    // Create or update class
     try {
-      await walletobjects.genericobject.get({
-        resourceId: classId,
+      await wallet.genericobject.insert({
+        requestBody: generateWalletObject(card, objectId, classId),
       });
-      // Class exists, skip creation
     } catch (error) {
-      // Class doesn't exist, create it
-      await walletobjects.genericclass.insert({
-        requestBody: walletClass,
+      // 409: this card already has an object. Refresh its details instead.
+      if (statusOf(error) !== 409) throw error;
+      await wallet.genericobject.patch({
+        resourceId: objectId,
+        requestBody: generateWalletFields(card),
       });
     }
 
-    // Create object
-    const response = await walletobjects.genericobject.insert({
-      requestBody: walletObject,
-    });
-
-    // Generate save link
-    const saveUrl = `https://pay.google.com/gp/v/save/${response.data.id}`;
+    const token = signSaveToken(serviceAccount, objectId);
 
     return {
       success: true,
-      passId: response.data.id,
-      classId: classId,
-      saveUrl: saveUrl,
+      passId: objectId,
+      classId,
+      saveUrl: `https://pay.google.com/gp/v/save/${token}`,
     };
   } catch (error) {
     console.error('Create Google Wallet pass error:', error);
-    return {
-      success: false,
-      error: error.message,
-    };
+    return { success: false, error: error.message };
   }
 };
