@@ -5,27 +5,12 @@ import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { C, GRADIENT } from '@/lib/theme';
 import CardRow from '@/features/cards/CardRow';
+import { toCardRow } from '@/features/cards/toCardRow';
 import { listCards } from '@/features/cards/actions';
 import { getUsage, getSubscription } from '@/features/billing/actions';
 import { getAllCardsAnalytics } from '@/features/analytics/actions';
 
 const PLAN_LABELS = { free: 'Free', single: 'Single Card', unlimited: 'Unlimited' };
-
-function initialsOf(card) {
-  return `${card.firstName?.[0] || ''}${card.lastName?.[0] || ''}`.toUpperCase();
-}
-
-// Shape the database card for CardRow.
-function toRow(card) {
-  return {
-    id: card.id,
-    initials: initialsOf(card),
-    name: `${card.firstName} ${card.lastName}`.trim(),
-    title: [card.jobTitle, card.company].filter(Boolean).join(' - '),
-    short: `/${card.slug.toUpperCase()}`,
-    url: `/cards/${card.slug}`,
-  };
-}
 
 export default function DashboardPage() {
   const { data: session } = useSession();
@@ -202,7 +187,7 @@ export default function DashboardPage() {
               <p style={{ fontSize: '14px', color: C.body, margin: 0 }}>No cards yet.</p>
             )}
             {cards.map((card) => (
-              <CardRow key={card.id} card={toRow(card)} />
+              <CardRow key={card.id} card={toCardRow(card)} />
             ))}
           </div>
         </div>

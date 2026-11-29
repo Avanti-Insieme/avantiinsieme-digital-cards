@@ -6,6 +6,7 @@ import { useSession } from 'next-auth/react';
 import { listCards } from '@/features/cards/actions';
 import { C, GRADIENT } from '@/lib/theme';
 import CardRow from '@/features/cards/CardRow';
+import { toCardRow } from '@/features/cards/toCardRow';
 
 export default function CardsPage() {
   const { data: session } = useSession();
@@ -86,7 +87,7 @@ export default function CardsPage() {
         ) : (
           <div style={{ display: 'grid', gap: '12px' }}>
             {cards.map((card) => (
-              <CardRow key={card.id} card={card} />
+              <CardRow key={card.id} card={toCardRow(card)} />
             ))}
           </div>
         )}

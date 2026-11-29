@@ -45,7 +45,7 @@ export default function Field({ id, label, value, onChange, type = 'text', place
       <input
         id={id}
         type={type}
-        value={value}
+        value={value ?? ''}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
         aria-describedby={help ? id + '-help' : undefined}
