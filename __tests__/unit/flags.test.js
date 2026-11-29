@@ -19,9 +19,11 @@ describe('isFeatureEnabled', () => {
     expect(isFeatureEnabled('billing')).toBe(true);
   });
 
-  it('defaults dev-faq to off when unset', () => {
-    delete process.env.FEATURE_ENABLE_DEV_FAQ;
-    expect(isFeatureEnabled('dev-faq')).toBe(false);
+  it('defaults every optional feature to on when unset', () => {
+    for (const id of ['billing', 'apple-wallet', 'google-wallet', 'sharing', 'analytics', 'dev-faq']) {
+      delete process.env[`FEATURE_ENABLE_${id.replace('-', '_').toUpperCase()}`];
+      expect(isFeatureEnabled(id)).toBe(true);
+    }
   });
 
   it('accepts on and off case-insensitively and ignores surrounding spaces', () => {

@@ -19,7 +19,7 @@ Each optional feature has an environment variable named `FEATURE_ENABLE_<NAME>`.
 | Google Wallet (save link) | `FEATURE_ENABLE_GOOGLE_WALLET` | on |
 | Public sharing (public card page, share events) | `FEATURE_ENABLE_SHARING` | on |
 | Analytics (dashboard and its actions) | `FEATURE_ENABLE_ANALYTICS` | on |
-| Dev FAQ (this page) | `FEATURE_ENABLE_DEV_FAQ` | **off** |
+| Dev FAQ (this page) | `FEATURE_ENABLE_DEV_FAQ` | on |
 | Auth and Cards | none | always on (core) |
 
 **How it works**

@@ -1,6 +1,6 @@
 // features/flags.js
 // Feature switches. Set FEATURE_ENABLE_<NAME>=on or off in the environment.
-// - Unset or empty: the feature's default (on, except where noted).
+// - Unset or empty: on.
 // - Core features cannot be switched off.
 // - Anything other than on/off is logged and treated as off.
 // Server-side only. Client components get flag results as props from server code.
@@ -13,7 +13,7 @@ export const FEATURES = {
   'google-wallet': { label: 'Google Wallet', envVar: 'FEATURE_ENABLE_GOOGLE_WALLET' },
   sharing: { label: 'Public sharing', envVar: 'FEATURE_ENABLE_SHARING' },
   analytics: { label: 'Analytics', envVar: 'FEATURE_ENABLE_ANALYTICS' },
-  'dev-faq': { label: 'Dev FAQ', envVar: 'FEATURE_ENABLE_DEV_FAQ', defaultOn: false },
+  'dev-faq': { label: 'Dev FAQ', envVar: 'FEATURE_ENABLE_DEV_FAQ' },
 };
 
 export function isFeatureEnabled(id) {
@@ -22,7 +22,7 @@ export function isFeatureEnabled(id) {
   if (feature.core) return true;
 
   const raw = process.env[feature.envVar];
-  if (raw === undefined || raw.trim() === '') return feature.defaultOn ?? true;
+  if (raw === undefined || raw.trim() === '') return true;
 
   const value = raw.trim().toLowerCase();
   if (value === 'on') return true;
