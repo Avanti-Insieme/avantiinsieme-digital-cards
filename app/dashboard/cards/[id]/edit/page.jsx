@@ -1,4 +1,4 @@
-import CardEditor from '@/components/editor/CardEditor';
+import CardEditor from '@/features/cards/editor/CardEditor';
 
 export const metadata = { title: 'Edit card - Avanti Cards' };
 

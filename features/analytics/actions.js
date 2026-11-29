@@ -1,12 +1,16 @@
-// app/actions/analytics.js
+// features/analytics/actions.js
 // Analytics data retrieval for dashboard
 
 'use server';
 
 import { auth } from '@/auth';
 import { db } from '@/lib/db';
+import { isFeatureEnabled } from '@/features/flags';
 
 export async function getCardAnalytics(cardId) {
+  if (!isFeatureEnabled('analytics')) {
+    return { success: false, error: 'Analytics is turned off.' };
+  }
   try {
     const session = await auth();
     if (!session?.user?.id) {
@@ -67,6 +71,9 @@ export async function getCardAnalytics(cardId) {
 }
 
 export async function getAllCardsAnalytics() {
+  if (!isFeatureEnabled('analytics')) {
+    return { success: false, error: 'Analytics is turned off.' };
+  }
   try {
     const session = await auth();
     if (!session?.user?.id) {
@@ -112,6 +119,9 @@ export async function getAllCardsAnalytics() {
 }
 
 export async function getCardTimeseries(cardId, days = 30) {
+  if (!isFeatureEnabled('analytics')) {
+    return { success: false, error: 'Analytics is turned off.' };
+  }
   try {
     const session = await auth();
     if (!session?.user?.id) {

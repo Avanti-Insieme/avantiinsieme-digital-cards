@@ -1,6 +1,6 @@
 'use server';
 
-// app/actions/billing.js
+// features/billing/actions.js
 // Billing and subscription management server actions
 
 import { auth } from '@/auth';
@@ -8,6 +8,7 @@ import { db } from '@/lib/db';
 import { stripe } from '@/lib/stripe';
 import { getPlanInfo } from '@/lib/plans';
 import { z } from 'zod';
+import { isFeatureEnabled } from '@/features/flags';
 
 const ACTIVE_STATUSES = ['active', 'trialing'];
 
@@ -25,6 +26,9 @@ function priceIdFor(planType) {
 }
 
 export async function createCheckoutSession(data) {
+  if (!isFeatureEnabled('billing')) {
+    return { success: false, error: 'Billing is turned off.' };
+  }
   try {
     const validated = createCheckoutSchema.parse(data);
 
@@ -89,6 +93,9 @@ export async function createCheckoutSession(data) {
 
 // Opens the Stripe billing portal (change plan, update card, invoices, cancel)
 export async function createPortalSession(returnUrl) {
+  if (!isFeatureEnabled('billing')) {
+    return { success: false, error: 'Billing is turned off.' };
+  }
   try {
     const validatedReturnUrl = z.string().url().parse(returnUrl);
 
@@ -118,6 +125,9 @@ export async function createPortalSession(returnUrl) {
 }
 
 export async function getSubscription() {
+  if (!isFeatureEnabled('billing')) {
+    return { success: false, error: 'Billing is turned off.' };
+  }
   try {
     const session = await auth();
     if (!session?.user?.id) {
@@ -158,6 +168,9 @@ export async function getSubscription() {
 }
 
 export async function cancelSubscription() {
+  if (!isFeatureEnabled('billing')) {
+    return { success: false, error: 'Billing is turned off.' };
+  }
   try {
     const session = await auth();
     if (!session?.user?.id) {
@@ -189,6 +202,9 @@ export async function cancelSubscription() {
 }
 
 export async function getUsage() {
+  if (!isFeatureEnabled('billing')) {
+    return { success: false, error: 'Billing is turned off.' };
+  }
   try {
     const session = await auth();
     if (!session?.user?.id) {

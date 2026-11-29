@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { C, GRADIENT } from '@/lib/theme';
 import { PORTAL_STATS, MY_CARDS, PLANS } from '@/lib/content';
-import CardRow from '@/components/portal/CardRow';
+import CardRow from '@/features/cards/CardRow';
 
 export default function DashboardPage() {
   const { data: session } = useSession();

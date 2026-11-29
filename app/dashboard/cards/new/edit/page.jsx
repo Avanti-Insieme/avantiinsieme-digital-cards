@@ -1,6 +1,6 @@
 'use client';
 
-import CardEditor from '@/components/editor/CardEditor';
+import CardEditor from '@/features/cards/editor/CardEditor';
 import styles from '@/styles/editor.module.css';
 
 export default function NewCardPage() {

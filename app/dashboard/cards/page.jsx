@@ -3,9 +3,9 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
-import { listCards } from '@/app/actions/cards';
+import { listCards } from '@/features/cards/actions';
 import { C, GRADIENT } from '@/lib/theme';
-import CardRow from '@/components/portal/CardRow';
+import CardRow from '@/features/cards/CardRow';
 
 export default function CardsPage() {
   const { data: session } = useSession();

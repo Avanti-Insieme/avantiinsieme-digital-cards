@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { createCard, updateCard, getCard } from '@/app/actions/cards';
+import { createCard, updateCard, getCard } from '@/features/cards/actions';
 import { C, GRADIENT, CARD_THEMES, CARD_FONTS } from '@/lib/theme';
 import CardPreview from './CardPreview';
 import Field from './Field';

@@ -1,4 +1,4 @@
-// lib/wallet/google.js
+// features/wallets/google/pass.js
 // Google Wallet integration for digital business cards
 
 import { google } from 'googleapis';

@@ -3,6 +3,7 @@
 
 import { auth } from '@/auth';
 import { redirect } from 'next/navigation';
+import { getDashboardNav } from '@/features/nav';
 import PortalHeader from '@/components/portal/PortalHeader';
 import styles from '@/styles/portal.module.css';
 
@@ -17,11 +18,7 @@ export default async function DashboardLayout({ children }) {
     redirect('/auth/signin');
   }
 
-  const navItems = [
-    { label: 'Cards', href: '/dashboard/cards' },
-    { label: 'Billing', href: '/dashboard/billing' },
-    { label: 'Settings', href: '/dashboard/settings' },
-  ];
+  const navItems = getDashboardNav();
 
   return (
     <div className={styles.dashboardLayout}>

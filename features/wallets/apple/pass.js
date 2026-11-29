@@ -1,4 +1,4 @@
-// lib/wallet/apple.js
+// features/wallets/apple/pass.js
 // Apple Wallet (.pkpass) generation and signing
 
 import crypto from 'crypto';

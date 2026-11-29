@@ -1,5 +1,5 @@
 import { C, CARD_THEMES, CARD_FONTS, MONO } from '@/lib/theme';
-import { initialsOf, fullNameOf, publicUrlOf, socialsOf } from '@/lib/card';
+import { initialsOf, fullNameOf, publicUrlOf, socialsOf } from '@/features/cards/card';
 
 const contactRow = { display: 'flex', alignItems: 'center', gap: '12px' };
 const contactIcon = { width: '15px', color: C.teal, fontSize: '13px' };
