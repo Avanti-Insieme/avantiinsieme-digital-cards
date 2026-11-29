@@ -32,10 +32,10 @@ export default function RootLayout({ children }) {
         />
       </head>
       <body>
-          {/* <LayoutClient> */}
+          <LayoutClient>
             <a className="skip-link" href="#main">Skip to main content</a>
             {children}
-          {/* </LayoutClient> */}
+          </LayoutClient>
 
       </body>
     </html>
