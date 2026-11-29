@@ -103,3 +103,13 @@ Everything below is stubbed with seed data from `lib/content.js`:
 6. **QR codes** - currently a Font Awesome glyph placeholder in `CardPreview`.
 7. **Image uploads** - profile photo and banner are visual dropzones with no handler.
 8. **Legal + contact pages** - footer links to `/privacy`, `/terms`, `/contact`.
+
+## npm i next-auth@4.24.15 nodemailer@^7.0.7 @next-auth/prisma-adapter resend
+npm i next-auth@beta nodemailer@^10.0.0 @auth/prisma-adapter resend
+current issues:
+1. Invalid next.config.mjs options detected:      Unrecognized key(s) in object: 'serverComponentsExternalPackages'
+2. [AuthError]: Nodemailer requires a `server` configuration. Read more at https://errors.authjs.dev#autherror
+3. Warning: Module type of file:///app/prisma/seed.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /app/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)

@@ -17,6 +17,7 @@ model User {
   stripeCustomerId      String?    @unique
   createdAt             DateTime   @default(now())
   updatedAt             DateTime   @updatedAt
+  emailVerified         DateTime?
 
   // Relations
   subscriptions         Subscription[]

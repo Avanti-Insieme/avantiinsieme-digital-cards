@@ -2,7 +2,7 @@
 // NextAuth.js v5 configuration
 
 import NextAuth from "next-auth";
-import EmailProvider from "next-auth/providers/email";
+import Resend from "next-auth/providers/resend"
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { db } from "@/lib/db";
 import { sendVerificationEmail } from "@/lib/email";
@@ -13,20 +13,15 @@ export const runtime = 'nodejs';
 const authConfig = {
   adapter: PrismaAdapter(db),
   providers: [
-    EmailProvider({
-      server: process.env.EMAIL_SERVER_HOST
-        ? {
-            host: process.env.EMAIL_SERVER_HOST,
-            port: parseInt(process.env.EMAIL_SERVER_PORT || '587'),
-            auth: {
-              user: process.env.EMAIL_SERVER_USER,
-              pass: process.env.EMAIL_SERVER_PASSWORD,
-            },
-          }
-        : undefined,
-      from: process.env.EMAIL_FROM || 'noreply@avanti.cards',
-      // sendVerificationRequest: async ({ url, email, provider, theme }) => {
+    Resend({
+      apiKey: process.env.AUTH_RESEND_KEY,
+      from: "noreply@avanti.cards",
       sendVerificationRequest: async ({ identifier, provider, url }) => {
+        // In development, auto-verify instead of sending email
+        if (process.env.NODE_ENV === 'development') {
+          console.log(`📧 [DEV] Verification link: ${url}`);
+          return;
+        }
         await sendVerificationEmail({ identifier, url });
       },
     }),
@@ -37,17 +32,39 @@ const authConfig = {
     error: "/auth/error",
   },
   callbacks: {
+    async signIn({ user, account, profile, email, credentials }) {
+      console.log('✅ Email verified and user signing in:', user.email);
+      return true;
+    },
+
     async jwt({ token, user, account }) {
       if (user) {
         token.id = user.id;
         token.email = user.email;
+        // CRITICAL FIX: Manually fetch emailVerified from database
+        // The adapter may not populate it in the user object
+        try {
+          const dbUser = await db.user.findUnique({
+            where: { email: user.email || token.email },
+            select: { emailVerified: true },
+          });
+          if (dbUser) {
+            token.emailVerified = dbUser.emailVerified;
+            console.log(`📧 JWT: User ${user.email} emailVerified = ${!!dbUser.emailVerified}`);
+          }
+        } catch (err) {
+          console.error('Error fetching emailVerified from DB:', err.message);
+        }
       }
       return token;
     },
+
     async session({ session, token }) {
       if (session.user) {
         session.user.id = token.id;
         session.user.email = token.email;
+        session.user.emailVerified = token.emailVerified;
+        console.log(`📧 Session: User ${session.user.email} emailVerified = ${!!token.emailVerified}`);
       }
       return session;
     },
@@ -62,13 +79,11 @@ const authConfig = {
   debug: process.env.NODE_ENV === "development",
   events: {
     async signIn({ user }) {
-      console.log('User signed in:', user.email);
+      console.log('🔓 User signed in:', user.email);
     },
   },
   error: '/auth/error',
 };
 
-// export const { handlers: { GET, POST }, auth } = NextAuth(authConfig);
-// export default NextAuth(authConfig);
-// const { handler, auth } = NextAuth(authConfig);
-export const { GET, POST, auth } = NextAuth(authConfig);
+const { handlers } = NextAuth(authConfig);
+export const { GET, POST } = handlers;

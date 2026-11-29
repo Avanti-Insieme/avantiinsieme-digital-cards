@@ -19,9 +19,9 @@ export default function SignIn() {
     setError('');
 
     try {
-      const result = await signIn('email', {
+      const result = await signIn('resend', {
         email,
-        redirect: false,
+        redirect: true,
         callbackUrl,
       });
 
