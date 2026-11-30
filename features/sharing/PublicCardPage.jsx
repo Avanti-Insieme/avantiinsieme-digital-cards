@@ -5,6 +5,7 @@
 import { db } from '@/lib/db';
 import { isFeatureEnabled } from '@/features/flags';
 import { SITE_URL } from '@/lib/site';
+import { CARD_THEMES, CARD_FONTS } from '@/lib/theme';
 import { notFound } from 'next/navigation';
 import styles from '@/styles/public-card.module.css';
 
@@ -62,10 +63,15 @@ export default async function PublicCardPage({ params }) {
 
   const name = fullName(card);
   const showGoogleWallet = isFeatureEnabled('google-wallet');
+  const theme = CARD_THEMES[card.themeIndex] ?? CARD_THEMES[0];
+  const font = CARD_FONTS[card.fontIndex] ?? CARD_FONTS[0];
 
   return (
     <div className={styles.container}>
-      <div className={styles.card}>
+      <div
+        className={styles.card}
+        style={{ background: theme.gradient, color: '#ffffff', fontFamily: font.stack }}
+      >
         <div className={styles.header}>
           <h1 className={styles.name}>{name}</h1>
           <p className={styles.title}>{card.jobTitle}</p>
