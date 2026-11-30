@@ -93,6 +93,22 @@ Each area now lives in one folder under `features/`:
 
 ---
 
+## Site address: one setting, `APP_URL`
+
+- **Date:** 2026-11-30
+- **Branch:** `feature/modular-features`
+- **Status:** done
+
+Public links, the Google Wallet origin, and the Apple and Google pass barcodes now come from `lib/site.js`. The default is `https://cards.avantiinsieme.ca`. Set `APP_URL` to override it.
+
+Public card links are now `/cards/<slug>`. The old links were missing the `/cards` part.
+
+The sender address (`noreply@avanti.cards`) is unchanged. It must match a domain verified in Resend, so change it only after verifying the new one.
+
+For production, set `GOOGLE_WALLET_ORIGINS` to `https://cards.avantiinsieme.ca` if you don't want to rely on the default.
+
+---
+
 ## Known issues 1-5 fixed: public page, wallets, analytics, dashboard, account, tests
 
 - **Date:** 2026-11-29

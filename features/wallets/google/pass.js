@@ -6,10 +6,11 @@
 //   GOOGLE_WALLET_ISSUER_ID              Issuer ID from the Google Pay & Wallet Console
 //   GOOGLE_WALLET_SERVICE_ACCOUNT_JSON   Service account key: raw JSON or base64 of it
 // Optional:
-//   GOOGLE_WALLET_ORIGINS                Comma-separated origins for the save link (default https://avanti.cards)
+//   GOOGLE_WALLET_ORIGINS                Comma-separated origins for the save link (default: APP_URL)
 
 import crypto from 'node:crypto';
 import { google } from 'googleapis';
+import { SITE_URL, SITE_HOST } from '@/lib/site';
 
 const CLASS_SUFFIX = 'avanti_business_card';
 const WALLET_SCOPE = 'https://www.googleapis.com/auth/wallet_object.issuer';
@@ -33,7 +34,7 @@ export function loadIssuerId() {
 }
 
 function allowedOrigins() {
-  return (process.env.GOOGLE_WALLET_ORIGINS || 'https://avanti.cards')
+  return (process.env.GOOGLE_WALLET_ORIGINS || SITE_URL)
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
@@ -66,8 +67,8 @@ export const generateWalletFields = (card) => ({
   ],
   barcode: {
     type: 'QR_CODE',
-    value: `https://avanti.cards/${card.slug}`,
-    alternateText: `avanti.cards/${card.slug}`,
+    value: `${SITE_URL}/cards/${card.slug}`,
+    alternateText: `${SITE_HOST}/cards/${card.slug}`,
   },
 });
 

@@ -4,6 +4,7 @@
 
 import { db } from '@/lib/db';
 import { isFeatureEnabled } from '@/features/flags';
+import { SITE_URL } from '@/lib/site';
 import { notFound } from 'next/navigation';
 import styles from '@/styles/public-card.module.css';
 
@@ -30,7 +31,7 @@ export async function generateMetadata({ params }) {
     openGraph: {
       title: `${name}'s Business Card`,
       description: `${card.jobTitle} - ${card.company}`,
-      url: `https://avanti.cards/${slug}`,
+      url: `${SITE_URL}/cards/${slug}`,
       type: 'profile',
     },
   };
@@ -135,7 +136,7 @@ export default async function PublicCardPage({ params }) {
           <p className={styles.shareLabel}>Share:</p>
           <div className={styles.shareButtons}>
             <a
-              href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(`Check out ${name}'s digital card`)}&url=https://avanti.cards/${card.slug}`}
+              href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(`Check out ${name}'s digital card`)}&url=${SITE_URL}/cards/${card.slug}`}
               target="_blank"
               rel="noopener noreferrer"
               className={styles.shareBtn}
@@ -143,7 +144,7 @@ export default async function PublicCardPage({ params }) {
               𝕏
             </a>
             <a
-              href={`https://www.linkedin.com/sharing/share-offsite/?url=https://avanti.cards/${card.slug}`}
+              href={`https://www.linkedin.com/sharing/share-offsite/?url=${SITE_URL}/cards/${card.slug}`}
               target="_blank"
               rel="noopener noreferrer"
               className={styles.shareBtn}

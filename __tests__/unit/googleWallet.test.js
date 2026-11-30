@@ -45,7 +45,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   process.env.GOOGLE_WALLET_ISSUER_ID = '3388000000012345678';
   process.env.GOOGLE_WALLET_SERVICE_ACCOUNT_JSON = JSON.stringify(serviceAccount);
-  process.env.GOOGLE_WALLET_ORIGINS = 'https://avanti.cards';
+  process.env.GOOGLE_WALLET_ORIGINS = 'https://cards.avantiinsieme.ca';
   wallet.genericclass.get.mockResolvedValue({});
   wallet.genericobject.insert.mockResolvedValue({ data: {} });
 });
@@ -84,7 +84,7 @@ describe('createGoogleWalletPass', () => {
       iss: serviceAccount.client_email,
       aud: 'google',
       typ: 'savetowallet',
-      origins: ['https://avanti.cards'],
+      origins: ['https://cards.avantiinsieme.ca'],
       payload: { genericObjects: [{ id: '3388000000012345678.card123' }] },
     });
   });

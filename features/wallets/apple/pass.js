@@ -2,6 +2,7 @@
 // Apple Wallet (.pkpass) generation and signing
 
 import crypto from 'crypto';
+import { SITE_HOST } from '@/lib/site';
 
 // Generate pass.json (core pass data)
 export const generatePassJson = (card) => {
@@ -23,7 +24,7 @@ export const generatePassJson = (card) => {
         format: 'PKBarcodeFormatQR',
         message: card.slug,
         messageEncoding: 'iso-8859-1',
-        altText: `avanti.cards/${card.slug}`,
+        altText: `${SITE_HOST}/cards/${card.slug}`,
       },
     ],
 
@@ -64,7 +65,7 @@ export const generatePassJson = (card) => {
         {
           key: 'website',
           label: 'Website',
-          value: card.website || 'avanti.cards',
+          value: card.website || SITE_HOST,
         },
       ],
       backFields: [
