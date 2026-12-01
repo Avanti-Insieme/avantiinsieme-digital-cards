@@ -64,6 +64,12 @@ export default async function PublicCardPage({ params }) {
   const name = fullName(card);
   const showGoogleWallet = isFeatureEnabled('google-wallet');
   const showAppleWallet = isFeatureEnabled('apple-wallet');
+  // Only the social profiles the card owner has set are shown.
+  const socials = [
+    card.twitter && { href: card.twitter, label: 'X', icon: 'fa-brands fa-x-twitter' },
+    card.linkedin && { href: card.linkedin, label: 'LinkedIn', icon: 'fa-brands fa-linkedin-in' },
+    card.instagram && { href: card.instagram, label: 'Instagram', icon: 'fa-brands fa-instagram' },
+  ].filter(Boolean);
   const showWallets = showGoogleWallet || showAppleWallet;
   const theme = CARD_THEMES[card.themeIndex] ?? CARD_THEMES[0];
   const font = CARD_FONTS[card.fontIndex] ?? CARD_FONTS[0];
@@ -147,27 +153,25 @@ export default async function PublicCardPage({ params }) {
           </>
         )}
 
-        <div className={styles.sharing}>
-          <p className={styles.shareLabel}>Share:</p>
-          <div className={styles.shareButtons}>
-            <a
-              href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(`Check out ${name}'s digital card`)}&url=${SITE_URL}/cards/${card.slug}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={styles.shareBtn}
-            >
-              𝕏
-            </a>
-            <a
-              href={`https://www.linkedin.com/sharing/share-offsite/?url=${SITE_URL}/cards/${card.slug}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={styles.shareBtn}
-            >
-              in
-            </a>
+        {socials.length > 0 && (
+          <div className={styles.sharing}>
+            <p className={styles.shareLabel}>Connect:</p>
+            <div className={styles.shareButtons}>
+              {socials.map((social) => (
+                <a
+                  key={social.label}
+                  href={social.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={styles.shareBtn}
+                  aria-label={social.label}
+                >
+                  <i className={social.icon} aria-hidden="true" />
+                </a>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         <p className={styles.viewCount}>
           👁️ {viewCount} {viewCount === 1 ? 'view' : 'views'}
