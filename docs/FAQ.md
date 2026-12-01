@@ -93,6 +93,15 @@ Each area now lives in one folder under `features/`:
 
 ---
 
+## Apple Wallet: public like Google Wallet
+
+- **Date:** 2026-12-01
+- **Status:** done
+
+The Apple Wallet route now serves published cards to anyone, as the Google route does. It no longer needs a signed-in owner or an active subscription. Unpublished cards return 404. The public card page shows an "Add to Apple Wallet" button when `FEATURE_ENABLE_APPLE_WALLET` is on.
+
+---
+
 ## Apple Wallet: signed passes
 
 - **Date:** 2026-12-01

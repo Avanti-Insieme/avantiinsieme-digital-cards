@@ -63,6 +63,8 @@ export default async function PublicCardPage({ params }) {
 
   const name = fullName(card);
   const showGoogleWallet = isFeatureEnabled('google-wallet');
+  const showAppleWallet = isFeatureEnabled('apple-wallet');
+  const showWallets = showGoogleWallet || showAppleWallet;
   const theme = CARD_THEMES[card.themeIndex] ?? CARD_THEMES[0];
   const font = CARD_FONTS[card.fontIndex] ?? CARD_FONTS[0];
 
@@ -127,13 +129,20 @@ export default async function PublicCardPage({ params }) {
           )}
         </div>
 
-        {showGoogleWallet && (
+        {showWallets && (
           <>
             <div className={styles.divider}></div>
             <div className={styles.actions}>
-              <a href={`/api/cards/${card.id}/google-wallet`} className={styles.button}>
-                🔵 Add to Google Wallet
-              </a>
+              {showAppleWallet && (
+                <a href={`/api/cards/${card.id}/apple-wallet`} className={styles.button} download>
+                  ⌚ Add to Apple Wallet
+                </a>
+              )}
+              {showGoogleWallet && (
+                <a href={`/api/cards/${card.id}/google-wallet`} className={styles.button}>
+                  🔵 Add to Google Wallet
+                </a>
+              )}
             </div>
           </>
         )}

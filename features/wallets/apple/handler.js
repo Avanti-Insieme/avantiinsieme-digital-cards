@@ -1,7 +1,7 @@
 // app/api/cards/[id]/apple-wallet/route.js
-// Generate and download Apple Wallet (.pkpass) pass
+// Generate and download Apple Wallet (.pkpass) pass for a published card.
+// Public, like the Google Wallet route.
 
-import { auth } from '@/auth';
 import { db } from '@/lib/db';
 import { isFeatureEnabled } from '@/features/flags';
 import { generateAppleWalletPass } from '@/features/wallets/apple/pass';
@@ -16,30 +16,12 @@ export async function handleAppleWalletGet(request, { params }) {
   }
 
   try {
-    const session = await auth();
-    if (!session?.user?.id) {
-      return new Response('Unauthorized', { status: 401 });
-    }
-
     const { id } = await params;
 
-    // Get card
-    const card = await db.card.findUnique({
-      where: { id },
-      include: { user: true },
-    });
-
-    if (!card || card.userId !== session.user.id) {
+    // Published cards are public, as with Google Wallet.
+    const card = await db.card.findUnique({ where: { id } });
+    if (!card || !card.isPublished) {
       return new Response('Not found', { status: 404 });
-    }
-
-    // Check subscription
-    const subscription = await db.subscription.findUnique({
-      where: { userId: session.user.id },
-    });
-
-    if (!subscription || subscription.status !== 'active') {
-      return new Response('Active subscription required', { status: 403 });
     }
 
     // Generate Apple Wallet pass
