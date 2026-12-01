@@ -4,6 +4,26 @@ A developer log of changes to the app. Newest first. Each entry has a title that
 
 ---
 
+## Public card matches the editor, avatar photo, Save to Contacts
+
+- **Date:** 2026-11-30
+- **Branch:** `claude-init`
+- **Status:** done and committed (`7af04fc`), not yet run against a database or in a browser
+
+What changed:
+
+- **Field names:** the editor preview and the public page read `card.first`, `card.last` and `card.title`, which the database never sets. The preview always showed "AC" and "Your name". The helpers in `features/cards/card.js` now use `firstName`, `lastName` and `jobTitle`.
+- **One design:** `features/cards/CardFace.jsx` renders the card for both the editor preview and the public page. It has a gradient band at the top only, an avatar showing the photo or initials, contact rows, a QR code, and the wallet and Save to Contacts buttons. Social links are shown only when set.
+- **Public page** (`/cards/[slug]`): uses `CardFace`. The share-to buttons for X and LinkedIn stay below the card.
+- **New-card page:** no longer wrapped in the 720px container, so it matches the edit page.
+- **Avatar photo:** the editor has "Upload photo" and "Remove" buttons. The browser resizes the image to 512px JPEG. The server stores it in the new `card_photos` table, so card lists never load image data. The photo is served from `/api/cards/[id]/photo`, public for published cards and owner-only otherwise. Upload needs a saved card.
+- **Save to Contacts:** `/api/cards/[id]/vcard` downloads a vCard 3.0 file for published cards. It does not include the photo.
+- **Tests:** added vCard and `CardFace` rendering tests. 47 unit and API tests pass under `npx jest __tests__/unit __tests__/api`.
+
+To apply on a dev machine, run `docker compose exec app npx prisma generate`, then `docker compose restart app`. The container's start command runs `prisma db push --skip-generate`, so the client must be generated first.
+
+---
+
 ## Feature flags: turn modules on or off with env vars
 
 - **Date:** 2026-11-29
@@ -159,7 +179,12 @@ What changed:
 
 ## Known issues (open)
 
-- **Apple passes are unsigned.** Signing needs your Apple pass certificate and team ID.
-- **Google save links are not signed JWTs.** Signing needs a Google Wallet service account key.
-- **Account checks run on every session read.** That adds one small query per request. Fine for now; cache it later if it shows up in timings.
+- **Apple pass icon is a 1x1 placeholder.** Apple may reject the pass until a real icon is added.
+- **Apple pass not yet tested on an iPhone.** It has been tested only with real certificates.
+- **Apple pass certificate expires 2027-09-29.** Renew it before then.
+- **Stripe checkout falls back to the single plan.** If a checkout completes with an unknown price ID, the webhook saves it as `single` instead of logging an error.
+- **No billing or webhook tests.** The repo has no Stripe checkout or webhook tests yet. The account-disable path is the only Stripe code under test.
+- **`prisma db push` on `card_events`** may ask before dropping the old `type` column.
+- **Sender address** is still `noreply@avanti.cards`. It must match a verified Resend domain.
 - **Integration and end-to-end tests** still need a running database.
+- **Account checks run on every session read.** That adds one small query per request. Fine for now; cache it later if it shows up in timings.
