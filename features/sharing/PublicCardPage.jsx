@@ -173,6 +173,30 @@ export default async function PublicCardPage({ params }) {
           </div>
         )}
 
+        <div className={styles.sharing}>
+          <p className={styles.shareLabel}>Share:</p>
+          <div className={styles.shareButtons}>
+            <a
+              href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(`Check out ${name}'s digital card`)}&url=${encodeURIComponent(`${SITE_URL}/cards/${card.slug}`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.shareBtn}
+              aria-label="Share on X"
+            >
+              <i className="fa-brands fa-x-twitter" aria-hidden="true" />
+            </a>
+            <a
+              href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(`${SITE_URL}/cards/${card.slug}`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.shareBtn}
+              aria-label="Share on LinkedIn"
+            >
+              <i className="fa-brands fa-linkedin-in" aria-hidden="true" />
+            </a>
+          </div>
+        </div>
+
         <p className={styles.viewCount}>
           👁️ {viewCount} {viewCount === 1 ? 'view' : 'views'}
         </p>
