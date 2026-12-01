@@ -22,10 +22,12 @@ async function handleCheckoutSessionCompleted(event) {
   // Get metadata
   const { userId, priceId } = session.metadata;
   
-  // Find price to determine plan
-  let planType = 'single';
-  if (priceId === process.env.STRIPE_PRICE_UNLIMITED) {
-    planType = 'unlimited';
+  // Map the price we sent at checkout to a plan. An unknown price means the
+  // environment is misconfigured, so fail loudly: the webhook returns 500 and
+  // Stripe retries, instead of saving the subscription on the wrong plan.
+  const planType = planFromPrice(priceId);
+  if (!planType) {
+    throw new Error(`Unknown price ID ${priceId} on checkout session ${session.id}`);
   }
 
   // Create or update subscription record
