@@ -171,3 +171,67 @@ export async function getPublicCard(slug) {
     return { success: false, error: error.message };
   }
 }
+
+// ---- Card photo (avatar). The image is stored in card_photos, not on the card row,
+// so card lists never load image bytes.
+
+const PHOTO_DATA_URL = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/;
+const MAX_PHOTO_BYTES = 1024 * 1024;
+
+export async function uploadCardPhoto(cardId, dataUrl) {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) throw new Error('Unauthorized');
+
+    const card = await db.card.findFirst({
+      where: { id: cardId, userId: session.user.id },
+      select: { id: true },
+    });
+    if (!card) throw new Error('Card not found');
+
+    const match = PHOTO_DATA_URL.exec(typeof dataUrl === 'string' ? dataUrl : '');
+    if (!match) throw new Error('Choose a JPEG, PNG or WebP image.');
+
+    const contentType = match[1];
+    const data = Buffer.from(match[2], 'base64');
+    if (data.length === 0 || data.length > MAX_PHOTO_BYTES) {
+      throw new Error('That photo is too large. Try a smaller image.');
+    }
+
+    const photoUrl = `/api/cards/${cardId}/photo?v=${Date.now()}`;
+    await db.$transaction([
+      db.cardPhoto.upsert({
+        where: { cardId },
+        create: { cardId, contentType, data },
+        update: { contentType, data },
+      }),
+      db.card.update({ where: { id: cardId }, data: { photoUrl } }),
+    ]);
+
+    return { success: true, photoUrl };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function removeCardPhoto(cardId) {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) throw new Error('Unauthorized');
+
+    const card = await db.card.findFirst({
+      where: { id: cardId, userId: session.user.id },
+      select: { id: true },
+    });
+    if (!card) throw new Error('Card not found');
+
+    await db.$transaction([
+      db.cardPhoto.deleteMany({ where: { cardId } }),
+      db.card.update({ where: { id: cardId }, data: { photoUrl: null } }),
+    ]);
+
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+}

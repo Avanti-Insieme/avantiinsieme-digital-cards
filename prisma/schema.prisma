@@ -89,9 +89,20 @@ model Card {
 
   // Relations
   cardEvents            CardEvent[]
+  photo                 CardPhoto?
 
   @@index([userId])
   @@map("cards")
+}
+
+model CardPhoto {
+  cardId                String     @id
+  card                  Card       @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  contentType           String     @db.VarChar(50)
+  data                  Bytes
+  updatedAt             DateTime   @updatedAt
+
+  @@map("card_photos")
 }
 
 model CardEvent {

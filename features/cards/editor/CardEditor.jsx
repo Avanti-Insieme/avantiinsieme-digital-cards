@@ -2,10 +2,12 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { createCard, updateCard, getCard } from '@/features/cards/actions';
+import { createCard, updateCard, getCard, uploadCardPhoto, removeCardPhoto } from '@/features/cards/actions';
+import { initialsOf } from '@/features/cards/card';
 import { C, GRADIENT, CARD_THEMES, CARD_FONTS } from '@/lib/theme';
 import CardPreview from './CardPreview';
 import Field from './Field';
+import resizeImage from './resizeImage';
 
 export default function CardEditor({ cardId }) {
   const router = useRouter();
@@ -32,6 +34,7 @@ export default function CardEditor({ cardId }) {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(cardId !== 'new');
+  const [photoBusy, setPhotoBusy] = useState(false);
 
   // Load card data if editing
   useEffect(() => {
@@ -92,6 +95,40 @@ export default function CardEditor({ cardId }) {
     setSaved(false);
   };
 
+  async function handlePhoto(event) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || cardId === 'new') return;
+
+    setPhotoBusy(true);
+    setError('');
+    try {
+      const dataUrl = await resizeImage(file, 512);
+      const result = await uploadCardPhoto(cardId, dataUrl);
+      if (result.success) {
+        setState((prev) => ({ ...prev, photoUrl: result.photoUrl }));
+      } else {
+        setError(result.error);
+      }
+    } catch (err) {
+      setError(err.message || 'Could not upload the photo');
+    } finally {
+      setPhotoBusy(false);
+    }
+  }
+
+  async function handleRemovePhoto() {
+    setPhotoBusy(true);
+    setError('');
+    const result = await removeCardPhoto(cardId);
+    if (result.success) {
+      setState((prev) => ({ ...prev, photoUrl: null }));
+    } else {
+      setError(result.error);
+    }
+    setPhotoBusy(false);
+  }
+
   if (isLoading) {
     return (
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
@@ -118,6 +155,81 @@ export default function CardEditor({ cardId }) {
             {error}
           </div>
         )}
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '24px' }}>
+          <div
+            aria-hidden="true"
+            style={{
+              flex: '0 0 72px',
+              width: '72px',
+              height: '72px',
+              borderRadius: '50%',
+              overflow: 'hidden',
+              background: '#dfe6ea',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontWeight: 800,
+              fontSize: '22px',
+              color: '#5c7480',
+            }}
+          >
+            {state.photoUrl ? (
+              <img src={state.photoUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            ) : (
+              initialsOf(state)
+            )}
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <span style={{ fontSize: '13px', fontWeight: 600, color: C.navy }}>Photo</span>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <label
+                style={{
+                  padding: '9px 14px',
+                  borderRadius: '8px',
+                  border: '1px solid ' + C.lineStrong,
+                  background: C.white,
+                  color: C.navy,
+                  fontSize: '14px',
+                  fontWeight: 600,
+                  cursor: cardId === 'new' || photoBusy ? 'not-allowed' : 'pointer',
+                  opacity: cardId === 'new' || photoBusy ? 0.5 : 1,
+                }}
+              >
+                {photoBusy ? 'Working...' : 'Upload photo'}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handlePhoto}
+                  disabled={cardId === 'new' || photoBusy}
+                  style={{ display: 'none' }}
+                />
+              </label>
+              {state.photoUrl && (
+                <button
+                  type="button"
+                  onClick={handleRemovePhoto}
+                  disabled={photoBusy}
+                  style={{
+                    padding: '9px 14px',
+                    borderRadius: '8px',
+                    border: '1px solid ' + C.lineStrong,
+                    background: C.white,
+                    color: C.navy,
+                    fontSize: '14px',
+                    fontWeight: 600,
+                    cursor: photoBusy ? 'not-allowed' : 'pointer',
+                  }}
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+            <span style={{ fontSize: '12.5px', color: C.body }}>
+              {cardId === 'new' ? 'Save the card first, then add a photo.' : 'JPEG, PNG or WebP. Resized automatically.'}
+            </span>
+          </div>
+        </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '24px' }}>
           <Field label="First Name" value={state.firstName} onChange={(v) => handleChange('firstName', v)} />
