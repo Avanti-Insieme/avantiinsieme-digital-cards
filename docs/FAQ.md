@@ -93,6 +93,25 @@ Each area now lives in one folder under `features/`:
 
 ---
 
+## Apple Wallet: signed passes
+
+- **Date:** 2026-12-01
+- **Branch:** current branch
+- **Status:** done, tested against the real certificate files; not yet tested on an iPhone
+
+Passes are now signed. `features/wallets/apple/pass.js` signs `manifest.json` with a PKCS#7 signature. It uses the pass certificate and key from a `.p12` file and Apple's WWDR intermediate certificate.
+
+- Certificates are read from `docker-setup/secrets/` (mounted at `/run/secrets`). The folder is git-ignored.
+- `APPLE_WALLET_TEAM_ID` and `APPLE_WALLET_P12_PASSWORD` come from `.env`. `APPLE_WALLET_PASS_TYPE_ID` defaults to `pass.ca.avantiinsieme.digitalcard`.
+- If signing is not configured, the pass is refused rather than returned unsigned.
+- Fixed: `description` was nested under `pass`, the QR code encoded only the slug instead of the public URL, and the pass type ID was hard-coded.
+
+The pass certificate expires on 2027-09-29. Renew it before then, or Apple Wallet passes will stop working.
+
+The icon is still a 1x1 placeholder. Apple may reject it, so replace it with real artwork before going live.
+
+---
+
 ## Site address: one setting, `APP_URL`
 
 - **Date:** 2026-11-30
