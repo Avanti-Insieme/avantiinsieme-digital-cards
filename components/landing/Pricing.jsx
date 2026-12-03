@@ -100,7 +100,7 @@ export default function Pricing() {
                   ))}
                 </div>
                 <Link
-                  href={'/dashboard?plan=' + plan.id}
+                  href={'/dashboard/billing?plan=' + plan.id}
                   style={{
                     display: 'block',
                     textAlign: 'center',

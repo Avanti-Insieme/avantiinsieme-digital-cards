@@ -15,7 +15,7 @@ export function middleware(request) {
     if (!sessionToken) {
       // Redirect to signin
       const url = new URL('/auth/signin', request.url);
-      url.searchParams.set('callbackUrl', pathname);
+      url.searchParams.set('callbackUrl', pathname + request.nextUrl.search);
       return NextResponse.redirect(url);
     }
   }

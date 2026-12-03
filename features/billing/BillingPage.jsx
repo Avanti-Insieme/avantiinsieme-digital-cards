@@ -3,8 +3,9 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { 
   getSubscription, 
   getUsage, 
@@ -14,13 +15,37 @@ import {
 } from '@/features/billing/actions';
 import styles from '@/styles/billing.module.css';
 
+const PLAN_IDS = ['single', 'unlimited'];
+
+const bannerStyle = (tone) => ({
+  padding: '14px 16px',
+  borderRadius: 10,
+  marginBottom: 20,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: 12,
+  flexWrap: 'wrap',
+  fontSize: 15,
+  background: tone === 'success' ? '#e8f5ee' : '#eef3f8',
+  color: tone === 'success' ? '#1f6b42' : '#112541',
+});
+
 export default function BillingPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const planParam = searchParams.get('plan');
+  const justPaid = searchParams.get('success') === 'true';
+  const wasCanceled = searchParams.get('canceled') === 'true';
+  const autoStarted = useRef(false);
+
   const [subscription, setSubscription] = useState(null);
   const [usage, setUsage] = useState(null);
   const [loading, setLoading] = useState(true);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [error, setError] = useState(null);
+  // null | 'pending' | 'active' | 'timeout' - set after returning from Stripe
+  const [paymentState, setPaymentState] = useState(justPaid ? 'pending' : null);
 
   useEffect(() => {
     async function loadData() {
@@ -106,6 +131,50 @@ export default function BillingPage() {
     }
   };
 
+  const isActiveNow =
+    subscription?.status === 'active' &&
+    (subscription.plan === 'single' || subscription.plan === 'unlimited');
+
+  // Came from a "Choose Plan" button: start checkout for that plan once.
+  useEffect(() => {
+    if (loading || autoStarted.current || justPaid) return;
+    if (!PLAN_IDS.includes(planParam) || isActiveNow) return;
+    autoStarted.current = true;
+    handleUpgrade(planParam);
+    // handleUpgrade changes every render; the ref makes this run once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, planParam, isActiveNow, justPaid]);
+
+  // Back from Stripe: the webhook sets the plan, so poll until it is active.
+  useEffect(() => {
+    if (!justPaid) return;
+    let cancelled = false;
+    let attempts = 0;
+
+    const check = async () => {
+      attempts += 1;
+      const res = await getSubscription();
+      if (cancelled) return;
+      if (res.success && res.subscription) {
+        setSubscription(res.subscription);
+        if (res.subscription.status === 'active' && PLAN_IDS.includes(res.subscription.plan)) {
+          setPaymentState('active');
+          return;
+        }
+      }
+      if (attempts >= 15) {
+        setPaymentState('timeout');
+        return;
+      }
+      setTimeout(check, 2000);
+    };
+
+    check();
+    return () => {
+      cancelled = true;
+    };
+  }, [justPaid]);
+
   if (loading) {
     return <div className={styles.container}><p>Loading billing information...</p></div>;
   }
@@ -124,6 +193,33 @@ export default function BillingPage() {
       </div>
 
       {error && <div className={styles.error}>{error}</div>}
+
+      {paymentState === 'pending' && (
+        <div style={bannerStyle('info')}>
+          Payment received. Activating your plan. This can take a few seconds.
+        </div>
+      )}
+      {paymentState === 'timeout' && (
+        <div style={bannerStyle('info')}>
+          Your payment is still processing. Refresh this page in a minute. If your plan still isn't active, contact support.
+        </div>
+      )}
+      {paymentState === 'active' && (
+        <div style={bannerStyle('success')}>
+          <span>
+            Your {subscription?.plan === 'unlimited' ? 'Unlimited Cards' : 'Single Card'} plan is active.
+          </span>
+          <Link
+            href="/dashboard/cards/new/edit"
+            style={{ background: '#1f6b42', color: 'white', padding: '8px 14px', borderRadius: 8, textDecoration: 'none', fontWeight: 600 }}
+          >
+            Create your first card
+          </Link>
+        </div>
+      )}
+      {wasCanceled && !justPaid && (
+        <div style={bannerStyle('info')}>Checkout was canceled. You have not been charged.</div>
+      )}
 
       {/* Current Plan */}
       <section className={styles.section}>
