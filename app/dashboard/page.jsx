@@ -9,6 +9,7 @@ import { toCardRow } from '@/features/cards/toCardRow';
 import { listCards } from '@/features/cards/actions';
 import { getUsage, getSubscription } from '@/features/billing/actions';
 import { getAllCardsAnalytics } from '@/features/analytics/actions';
+import NewCardAction from '@/features/cards/NewCardAction';
 
 const PLAN_LABELS = { free: 'Free', single: 'Single Card', unlimited: 'Unlimited' };
 
@@ -86,20 +87,7 @@ export default function DashboardPage() {
             </p>
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
-            <Link
-              href="/dashboard/cards/new/edit"
-              style={{
-                background: GRADIENT,
-                color: C.white,
-                fontWeight: 600,
-                fontSize: '14.5px',
-                padding: '12px 20px',
-                borderRadius: '10px',
-                boxShadow: '0 3px 14px rgba(102,126,234,0.36)',
-              }}
-            >
-              + New Card
-            </Link>
+            <NewCardAction usage={usage} />
             <Link
               href="/dashboard/billing"
               style={{

@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { listCards } from '@/features/cards/actions';
+import { getUsage } from '@/features/billing/actions';
+import NewCardAction from '@/features/cards/NewCardAction';
 import { C, GRADIENT } from '@/lib/theme';
 import CardRow from '@/features/cards/CardRow';
 import { toCardRow } from '@/features/cards/toCardRow';
@@ -11,6 +13,7 @@ import { toCardRow } from '@/features/cards/toCardRow';
 export default function CardsPage() {
   const { data: session } = useSession();
   const [cards, setCards] = useState([]);
+  const [usage, setUsage] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -20,7 +23,8 @@ export default function CardsPage() {
 
   async function loadCards() {
     try {
-      const result = await listCards();
+      const [result, usageRes] = await Promise.all([listCards(), getUsage()]);
+      if (usageRes.success) setUsage(usageRes.usage);
       if (result.success) {
         setCards(result.cards);
       } else {
@@ -40,20 +44,7 @@ export default function CardsPage() {
           <h1 style={{ fontSize: 'clamp(23px,2.8vw,31px)', fontWeight: 800, color: C.navy, margin: 0 }}>
             My Cards
           </h1>
-          <Link
-            href="/dashboard/cards/new/edit"
-            style={{
-              background: GRADIENT,
-              color: 'white',
-              padding: '12px 20px',
-              borderRadius: '10px',
-              fontWeight: 600,
-              fontSize: '14px',
-              textDecoration: 'none',
-            }}
-          >
-            + New Card
-          </Link>
+          <NewCardAction usage={usage} />
         </div>
 
         {error && (
