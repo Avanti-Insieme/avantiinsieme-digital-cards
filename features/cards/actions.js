@@ -4,6 +4,7 @@ import { db } from '@/lib/db';
 import { auth } from '@/auth';
 import { z } from 'zod';
 import { getPlanInfo } from '@/lib/plans';
+import { slugify } from '@/features/cards/slug';
 
 // Optional URL fields: an empty string from the form means "not set"
 const optionalUrl = z.preprocess(
@@ -29,12 +30,24 @@ const cardSchema = z.object({
   fontIndex: z.number().min(0).max(1).default(0),
 });
 
+// Returns the first free address: john-doe, then john-doe-2, john-doe-3, ...
+async function availableSlug(base) {
+  for (let n = 1; n <= 500; n++) {
+    const candidate = n === 1 ? base : `${base.slice(0, 50 - String(n).length - 1)}-${n}`;
+    const taken = await db.card.findUnique({ where: { slug: candidate }, select: { id: true } });
+    if (!taken) return candidate;
+  }
+  throw new Error('Could not find a free card address. Try a different name.');
+}
+
 export async function createCard(data) {
   try {
     const session = await auth();
     if (!session?.user?.id) throw new Error('Unauthorized');
 
-    const validated = cardSchema.parse(data);
+    // The server builds the address from the name, so duplicate names are allowed.
+    const requested = slugify(data?.slug || `${data?.firstName ?? ''} ${data?.lastName ?? ''}`);
+    const validated = cardSchema.parse({ ...data, slug: requested });
 
     // Check plan limit (active subscription decides; otherwise free plan)
     const subscription = await db.subscription.findUnique({
@@ -51,15 +64,12 @@ export async function createCard(data) {
       );
     }
 
-    // Check slug uniqueness
-    const existing = await db.card.findUnique({ where: { slug: validated.slug } });
-    if (existing) {
-      throw new Error('This card name is already taken. Try another.');
-    }
+    const slug = await availableSlug(validated.slug);
 
     const card = await db.card.create({
       data: {
         ...validated,
+        slug,
         userId: session.user.id,
         isPublished: true,
       },
